@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shoot Assistant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
@@ -66,6 +66,35 @@ ul.check input:checked+span{color:var(--mute);text-decoration:line-through}
 .hud small{display:block;font-size:14px;font-weight:600;margin-top:4px}
 .turn{position:absolute;top:12px;left:12px;right:12px;text-align:center;color:#fff;font:800 26px/1.2 Archivo,sans-serif;padding:8px;border-radius:10px;text-shadow:0 1px 4px #000}
 .turn:empty{display:none}.turn.go{background:rgba(0,150,90,.9);text-shadow:none}
+.lsteps{padding-left:22px;margin:0 0 20px;display:grid;gap:6px;max-width:640px}
+.cam{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column;font-family:Archivo,system-ui,sans-serif}
+.cam video,.cam .thirds{position:absolute;inset:0;width:100%;height:100%}.cam video{object-fit:cover}
+.cam .cross{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);pointer-events:none}
+.ctop{position:relative;padding:calc(env(safe-area-inset-top) + 10px) 12px 14px;background:linear-gradient(rgba(0,0,0,.8),rgba(0,0,0,.55) 70%,transparent)}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ctitle{font-weight:800;font-size:18px}
+.cinst{margin:4px 0 10px;font-size:15px;line-height:1.35;text-shadow:0 1px 2px #000;max-width:60ch}
+.cchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.cchip{flex:none;font:600 13px Archivo,sans-serif;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:0 12px;min-height:40px}
+.cx{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:18px}
+.cx.sm{float:right;width:36px;height:36px;font-size:15px;margin:-4px -4px 4px 8px}
+.cmid{flex:1;position:relative}
+.cam .turn{top:8px}
+.bcard{position:absolute;left:12px;right:12px;bottom:8px;max-height:100%;overflow:auto;background:rgba(18,20,25,.9);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4}
+.bcard ul{margin:6px 0;padding-left:18px}.bcard .dim{color:#b9bec8;font-size:13px}
+.cbot{position:relative;padding:28px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,rgba(0,0,0,.8) 35%)}
+.chud{font-weight:800;font-size:clamp(26px,8vw,36px);line-height:1.1;text-shadow:0 1px 3px #000;margin-bottom:10px}
+.chud small{display:block;font-size:15px;font-weight:600;margin-top:4px}
+.cbtns{display:flex;gap:8px}.cbtn{flex:1;min-height:54px;border-radius:12px;border:0;background:rgba(255,255,255,.2);color:#fff;font:700 16px Archivo,sans-serif}.cbtn.p{background:#e0312b}
+.gcard svg{display:block;max-width:420px;margin:0 auto 4px}
+.ctop,.cmid,.cbot{z-index:1}
+@media (orientation:landscape) and (max-height:520px){
+ .ctop{padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+ .ctitle{font-size:15px}.cinst{font-size:13px;margin:2px 0 6px}.cchip{min-height:34px}
+ .cbot{padding:10px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ .chud{font-size:22px;margin-bottom:6px}.chud small{font-size:13px}.cbtn{min-height:44px;font-size:14px}
+ .bcard{font-size:13px}.gcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}.gcard svg{max-height:120px}.gcard .cx{position:absolute;top:6px;right:6px;margin:0}
+}
 .meter{font-size:clamp(32px,8vw,48px);font-weight:800}
 </style>
 </head>
@@ -89,28 +118,36 @@ ul.check input:checked+span{color:var(--mute);text-decoration:line-through}
 
 <section id="v-live" hidden>
   <h2>Live setup through your camera</h2>
-  <p class="lead">Hold the phone upright at chest height, aim the cross at the floor and follow the prompts. It uses your Camera B and Lens settings.</p>
-  <div class="grid">
-    <div class="live" id="liveBox">
-      <video id="vid" playsinline muted autoplay></video>
-      <svg id="ov" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
-        <line x1="100" x2="100" y1="0" y2="400" stroke="#fff" stroke-opacity=".35"/><line x1="200" x2="200" y1="0" y2="400" stroke="#fff" stroke-opacity=".35"/>
-        <line y1="133" y2="133" x1="0" x2="300" stroke="#fff" stroke-opacity=".35"/><line y1="267" y2="267" x1="0" x2="300" stroke="#fff" stroke-opacity=".35"/>
-        <line x1="130" x2="170" y1="200" y2="200" stroke="#e0312b" stroke-width="3"/><line x1="150" x2="150" y1="180" y2="220" stroke="#e0312b" stroke-width="3"/>
-      </svg>
-      <div class="turn" id="turn"></div>
-      <div class="hud" id="hud">Tap Start camera</div>
+  <p class="lead">Walk the room with your phone. The camera fills the screen and guides you step by step, with every instruction and button on the screen.</p>
+  <ol class="lsteps">
+    <li><b>Place the subject.</b> Stand where the interviewer's chair goes, aim at the subject's spot and the background behind it.</li>
+    <li><b>Sit in the subject's spot.</b> Aim back at the interviewer's chair and lock it.</li>
+    <li><b>Camera A.</b> Turn until STOP, right beside the interviewer.</li>
+    <li><b>Camera B.</b> Keep turning until STOP at your angle.</li>
+  </ol>
+  <div class="ctl" style="max-width:520px">
+    <label class="f">Your height (cm)<input type="number" id="bodyH" inputmode="numeric" min="100" max="220"></label>
+    <p class="tip" style="margin:0">Whenever you measure, hold the phone in front of your eyes like you're taking a photo. The app works out the phone's height from yours. For extra accuracy, use the Calibrate button once on the camera screen.</p>
+    <div class="hd" style="margin:8px 0 0">Saved looks</div>
+    <p class="tip" style="margin:0">A look saves your camera distances, angle, side, lens, focal length, f-stop, lens height and camera tilt, so every interview in a series matches.</p>
+    <ul id="lookList" style="list-style:none;padding:0;margin:0;display:grid;gap:8px"></ul>
+    <div class="row2"><label class="f">Name this setup<input type="text" id="lookName" placeholder="e.g. Campaign interviews"></label><div style="align-self:end"><button class="btn ghost" id="lookSave" type="button" style="width:100%">Save as a look</button></div></div>
+    <p style="margin:0"><button class="btn" id="liveGo">Start camera</button></p>
+    <p class="tip" id="liveMsg" style="margin:0"></p>
+  </div>
+  <div class="cam" id="camView" hidden>
+    <video id="vid" playsinline muted autoplay></video>
+    <svg class="thirds" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0V300M200 0V300M0 100H300M0 200H300" stroke="#fff" stroke-opacity=".3" vector-effect="non-scaling-stroke"/></svg>
+    <svg class="cross" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 6V24M30 36V54M6 30H24M36 30H54" stroke="#000" stroke-opacity=".5" stroke-width="6"/><path d="M30 6V24M30 36V54M6 30H24M36 30H54" stroke="#ff3b30" stroke-width="3"/><circle cx="30" cy="30" r="3" fill="#ff3b30"/></svg>
+    <div class="ctop">
+      <div class="crow"><div class="ctitle" id="cTitle"></div><button class="cx" id="cClose" aria-label="Close camera">✕</button></div>
+      <div class="cinst" id="cInst"></div>
+      <div class="cchips" id="cChips"></div>
     </div>
-    <div class="ctl">
-      <div id="liveStart" class="ctl">
-        <label class="f">Phone height when you hold it at your chest (cm)<input type="number" id="ph" inputmode="numeric" min="50" max="220"></label>
-        <p class="tip" style="margin:0">Measure this once with a tape and always hold the phone the same way. Distances are only as good as this number.</p>
-        <p style="margin:0"><button class="btn" id="liveGo">Start camera</button></p>
-        <p class="tip" id="liveMsg" style="margin:0"></p>
-      </div>
-      <div class="chips" id="stepChips"><button class="chip" data-st="1">1 Subject</button><button class="chip" data-st="2">2 Face Cam A</button><button class="chip" data-st="3">3 Interviewer</button><button class="chip" data-st="4">4 Camera B</button></div>
-      <div class="out" id="stepOut"></div>
-      <div class="chips" id="stepBtns"></div>
+    <div class="cmid"><div class="turn" id="turn"></div><div class="bcard" id="bCard" hidden></div><div class="bcard gcard" id="gCard" hidden></div></div>
+    <div class="cbot">
+      <div class="chud" id="chud"></div>
+      <div class="cbtns" id="cBtns"></div>
     </div>
   </div>
 </section>
@@ -462,76 +499,167 @@ $('cam').addEventListener('change',()=>drawBk());
 drawKit();
 
 /* ---------- Live ---------- */
-const lv={on:false,v:null,ph:store.get('ph',130),step:1,subj:null,bgd:null,ref:null,go:false,last:0};
+const lv={on:false,v:null,H:store.get('bodyH',165),cal:store.get('cal',1),pose:store.get('pose','seated'),step:1,phase:'subj',subj:null,bgd:null,ref:null,go:false,head:0,floor:null,calMode:false,card:false,stream:null,x:null,tilt:store.get('tilt',null),tiltMode:false,look:null,pitch:0,roll:0,y:null,tiltVal:0,tiltMethod:store.get('tiltMethod','back'),guide:true};
 let actx=null;
 const norm=x=>((x%360)+540)%360-180;
 function beep(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=0.2;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.18)}catch(e){}try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
 function onOri(e){
-  if(e.beta==null)return;lv.last=Date.now();
+  if(e.beta==null)return;
   const a=(e.alpha||0)*rad,b=e.beta*rad,g=(e.gamma||0)*rad,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
   const v=[-(cA*sG+sA*sB*cG),-(sA*sG-cA*sB*cG),-(cB*cG)];
   lv.v=lv.v?lv.v.map((x,i)=>x*0.75+v[i]*0.25):v;
+  const xv=[cA*cG-sA*sB*sG,sA*cG+cA*sB*sG,-cB*sG];
+  lv.x=lv.x?lv.x.map((x,i)=>x*0.75+xv[i]*0.25):xv;
+  const yv=[-sA*cB,cA*cB,sB];
+  lv.y=lv.y?lv.y.map((x,i)=>x*0.75+yv[i]*0.25):yv;
 }
-$('ph').value=lv.ph;$('ph').addEventListener('input',e=>{lv.ph=+e.target.value||130;store.set('ph',lv.ph)});
+const asinD=z=>Math.asin(Math.max(-1,Math.min(1,z)))*deg;
+function horizonRoll(){const x=lv.x,y=lv.y;if(!x||!y)return 0;
+  if(lv.tiltMode&&lv.tiltMethod==='top')return asinD(x[2]);
+  /* works in portrait, upside down and both landscapes: find the screen's 'right' direction */
+  const r=Math.abs(y[2])>=Math.abs(x[2])?(y[2]>0?x:x.map(v=>-v)):(x[2]>0?y.map(v=>-v):y);
+  return asinD(r[2])}
+const fmtTilt=t=>Math.abs(t)<0.5?'level':Math.abs(t).toFixed(1)+'° '+(t<0?'down':'up');
+let looks=store.get('looks',[]);
+function lookSummary(L){return L.cb.dA+' m and '+L.cb.dB+' m, '+L.cb.ang+'° apart, Cam A on the '+L.cb.side+(L.lensName?', '+L.lensName:'')+' at '+L.f+' mm f/'+L.N+(L.lensH?', lens '+L.lensH+' cm high':'')+(L.tilt!=null?', tilt '+fmtTilt(L.tilt):'')}
+function drawLooks(){
+  $('lookList').innerHTML=looks.length?looks.map((L,i)=>'<li class="t" style="display:grid;gap:8px"><div><strong style="white-space:normal;font-size:16px">'+esc(L.name)+(lv.look===L.name?' (loaded)':'')+'</strong><small>'+esc(lookSummary(L))+'</small></div><div class="chips"><button class="chip" type="button" data-lk="load" data-i="'+i+'">Load</button><button class="chip" type="button" data-lk="del" data-i="'+i+'">Delete</button></div></li>').join(''):'<li class="tip">No looks saved yet.</li>';
+  store.set('looks',looks);
+}
+function captureLook(name){const l=kit[Math.min(bk.lens,kit.length-1)];
+  return{name,cb:{dA:cb.dA,dB:cb.dB,ang:cb.ang,side:cb.side},cam:ls.cam,shot:ls.shot,lensF:ls.f,lensName:l?l.name:'',f:bk.f,N:bk.N,lensH:+hs.lens||null,tilt:lv.tilt,pose:lv.pose}}
+function loadLook(L){
+  Object.assign(cb,L.cb);drawCB();
+  ls.cam=L.cam;ls.shot=L.shot;ls.f=L.lensF;drawL();
+  const i=kit.findIndex(k=>k.name===L.lensName);if(i>=0)bk.lens=i;bk.f=L.f;bk.N=L.N;drawBk();
+  if(L.lensH){hs.lens=L.lensH;hs.eye=L.lensH;drawH()}
+  lv.tilt=L.tilt;store.set('tilt',lv.tilt);lv.pose=L.pose||lv.pose;lv.look=L.name;drawLooks();
+}
+$('lookSave').addEventListener('click',()=>{const n=$('lookName').value.trim();if(!n){$('lookName').focus();return}
+  const L=captureLook(n),i=looks.findIndex(x=>x.name===n);if(i>=0)looks[i]=L;else looks.push(L);lv.look=n;$('lookName').value='';drawLooks()});
+$('lookList').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(!b)return;const i=+b.dataset.i;
+  if(b.dataset.lk==='load')loadLook(looks[i]);else{if(lv.look===looks[i].name)lv.look=null;looks.splice(i,1);drawLooks()}});
+drawLooks();
+const eyeStand=()=>(lv.H-11)*lv.cal/100;
+const eyeSub=()=>(lv.pose==='seated'?45+0.44*lv.H:lv.H-11)*lv.cal/100;
+const curH=()=>lv.step===1?eyeStand():eyeSub();
+const blurWord=bl=>bl<0.4?'background mostly sharp':bl<1.2?'slight blur':bl<2.5?'nice soft blur':'creamy blur';
+function bokehFor(l,s,bg){const c=cams[ls.cam],sw=c[1],sh=sw*9/16,coc=sw*1.2/1500;
+  let f=Math.round(s*sh/shots[ls.shot][1]);f=Math.max(l.fmin,Math.min(l.fmax,f));
+  const mn=maxN(l,f),av=[mn,...stops.filter(x=>x>mn+0.05)];
+  const N=av.find(n=>{const q=dof(f,n,s*1000,coc);return q.far-q.near>=150})||av[av.length-1];
+  const bl=blurPct(f,N,s*1000,bg*1000,sw);return{f,N,bl,word:blurWord(bl)}}
+const sgI=()=>cb.side==='left'?1:-1;
+const offA=()=>Math.atan(0.45/cb.dA)*deg;
+const sideWord=d=>d<0?'left':'right';
+const aimHint=(fl,td)=>fl==null?'':(Math.abs(fl-td)<0.1?'This is the spot. Put tape here.':(fl<td?'Aim further out':'Aim closer in')+' (target '+td.toFixed(1)+' m)');
+$('bodyH').value=lv.H;$('bodyH').addEventListener('input',e=>{lv.H=+e.target.value||165;store.set('bodyH',lv.H)});
 $('liveGo').addEventListener('click',async()=>{
   const msgs=[];
   try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')msgs.push('Motion access was refused. In Safari, tap aA, then Website Settings, and allow Motion.')}
     addEventListener('deviceorientation',onOri)}catch(e){msgs.push('Motion sensors aren\'t available here.')}
-  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('vid').srcObject=st;await $('vid').play()}
+  try{lv.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('vid').srcObject=lv.stream;await $('vid').play()}
   catch(e){msgs.push('The camera isn\'t available here. The live view only works from your own hosted link opened in Safari, not inside the Claude app.')}
-  lv.on=true;$('liveMsg').textContent=msgs.join(' ');
-  setTimeout(()=>{if(!lv.v)$('liveMsg').textContent=(msgs.join(' ')+' No motion data yet, so distances and angles can\'t be read here.').trim()},2000);
-  requestAnimationFrame(loop);
+  $('liveMsg').textContent=msgs.join(' ');
+  if(!lv.stream)return;
+  lv.on=true;$('camView').hidden=false;document.body.style.overflow='hidden';render();requestAnimationFrame(loop);
 });
-document.querySelectorAll('#stepChips .chip').forEach(c=>c.addEventListener('click',()=>{lv.step=+c.dataset.st;lv.go=false;drawStep()}));
-const stepText={
- 1:()=>lv.subj==null?'<div class="big">Find the subject\'s spot</div><p>Stand where Camera A will go. Aim the cross at the floor where the subject\'s chair will be. Move until it says perfect ('+cb.dA.toFixed(1)+' m), then tap <b>Mark subject</b>.</p>':
-    '<div class="big">Now the background</div><p>Subject marked at '+lv.subj.toFixed(2)+' m. Aim the cross at the bottom of the wall or object behind the chair and tap <b>Save background</b>. It feeds the Bokeh tab.</p>'+(lv.bgd!=null?'<p><b>Saved:</b> background '+lv.bgd.toFixed(1)+' m behind the subject. '+(lv.bgd<1.5?'That\'s close. Pull the chair forward if you can, for more depth and blur.':'Good depth.')+'</p>':''),
- 2:()=>'<div class="big">Face Camera A</div><p>Go and stand at the subject\'s chair, roughly at their eye height. Turn around and aim the cross at the bottom of Camera A\'s tripod, then tap <b>Lock Camera A</b>.</p>'+(lv.ref!=null?'<p><b>Locked.</b> Go to step 3.</p>':''),
- 3:()=>'<div class="big">Find the interviewer\'s seat</div><p>Stay at the subject\'s chair. Turn slowly until it says STOP. The interviewer sits right beside Camera A, on its '+cb.side+' side (seen from behind the camera), so the subject looks just off the lens.</p>',
- 4:()=>'<div class="big">Find Camera B</div><p>Stay at the subject\'s chair. Turn slowly until it says STOP at '+cb.ang+'°. Then tilt down until the cross reads '+cb.dB.toFixed(1)+' m and drop tape on the floor there. That\'s Camera B\'s tripod spot.</p>'};
-function drawStep(){
-  document.querySelectorAll('#stepChips .chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.st===lv.step));
-  $('stepOut').innerHTML=stepText[lv.step]();
-  const btns={1:[['mk','Mark subject'],['bg','Save background'],['rs','Start over']],2:[['lock','Lock Camera A']],3:[],4:[]}[lv.step];
-  $('stepBtns').innerHTML=btns.map(b=>'<button class="btn'+(b[0]==='rs'?' ghost':'')+'" data-b="'+b[0]+'">'+b[1]+'</button>').join('');
+function closeCam(){lv.on=false;$('camView').hidden=true;document.body.style.overflow='';try{lv.stream&&lv.stream.getTracks().forEach(t=>t.stop())}catch(e){}lv.stream=null}
+$('cClose').addEventListener('click',closeCam);
+function cardHtml(){
+  if(lv.bgd==null)return'';
+  const far=lv.bgd>=9,s=lv.subj||cb.dA;
+  const verdict=far?'Far background: the most blur this spot can give.':lv.bgd<1?'Very close. Pull the chair about '+(1.5-lv.bgd).toFixed(1)+' m forward if you can.':lv.bgd<1.5?'A bit close. Pull the chair forward a little for a softer background.':'Good depth.';
+  if(!kit.length)return'<b>Background '+(far?'far / open':lv.bgd.toFixed(1)+' m behind')+'.</b> '+verdict+'<br>Add your lenses in My kit to compare them here.';
+  const rs=kit.map(k=>({k,r:bokehFor(k,s,lv.bgd)})),best=rs.reduce((a,b)=>b.r.bl>a.r.bl?b:a);
+  return'<button class="cx sm" data-c="hideCard" aria-label="Hide">✕</button><b>Background '+(far?'far / open':lv.bgd.toFixed(1)+' m behind the subject')+'.</b> '+verdict+
+   '<div style="margin-top:6px">Best here: <b>'+esc(best.k.name)+'</b></div><ul>'+rs.map(x=>'<li>'+esc(x.k.name)+': '+x.r.f+' mm at f/'+x.r.N+', '+x.r.word+'</li>').join('')+'</ul>'+
+   '<div class="dim">f-stops keep about 15 cm of focus for a '+esc(shots[ls.shot][0].toLowerCase())+' from '+s.toFixed(1)+' m. Change the shot in the Lens tab.</div>';
 }
-$('stepBtns').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const d=lv.floor;
-  if(b.dataset.b==='rs'){lv.subj=lv.bgd=null}
-  else if(!lv.v){$('liveMsg').textContent='Start the camera first.';return}
-  else if(b.dataset.b==='lock'){lv.ref=lv.head;lv.go=false}
-  else if(d==null){$('liveMsg').textContent='Aim lower, at the floor, then tap again.';return}
-  else if(b.dataset.b==='mk'){lv.subj=d}
-  else if(b.dataset.b==='bg'&&lv.subj!=null){lv.bgd=Math.max(0.2,d-lv.subj);bk.s=Math.round(lv.subj*20)/20;bk.bg=Math.round(lv.bgd*10)/10;drawBk()}
-  drawStep()});
+function guideHtml(){
+  const W='#fff',S='stroke="'+W+'" stroke-width="2" fill="none"',T='fill="'+W+'" font-size="11" font-family="Archivo,sans-serif"';
+  const cam='<rect x="112" y="52" width="86" height="54" rx="7" '+S+'/><rect x="198" y="60" width="48" height="38" rx="4" '+S+'/><path d="M246 79H286M280 73L286 79L280 85" '+S+'/><text x="250" y="70" '+T+'>subject</text><path d="M155 106V114M155 114L125 148M155 114V148M155 114L185 148" '+S+'/>';
+  if(lv.tiltMethod==='top')return'<button class="cx sm" data-c="guide" aria-label="Hide guide">✕</button><svg viewBox="0 0 300 152" width="100%" role="img" aria-label="Phone lying flat on top of the camera">'+cam+
+    '<rect x="116" y="40" width="80" height="9" rx="3" fill="#e0312b"/><path d="M168 30H196M190 25L196 30L190 35" stroke="#e0312b" stroke-width="2" fill="none"/><text x="108" y="22" '+T+'>phone flat, screen up, top edge forward</text></svg>'+
+    '<ul><li>Use this only when the top is clear (take the mic off the hot shoe for a moment).</li><li>Lay the phone flat on the top plate or hot shoe, screen up, its top edge pointing toward the subject.</li><li>Keep it square to the lens, not twisted sideways.</li></ul>';
+  return'<button class="cx sm" data-c="guide" aria-label="Hide guide">✕</button><svg viewBox="0 0 300 152" width="100%" role="img" aria-label="Phone pressed flat against the back of the camera">'+cam+
+    '<rect x="136" y="38" width="38" height="14" rx="7" '+S+'/><text x="178" y="40" '+T+'>mic is fine</text>'+
+    '<rect x="106" y="58" width="6" height="42" fill="#9fd0ff"/><rect x="94" y="44" width="11" height="70" rx="3" fill="#e0312b"/>'+
+    '<text x="4" y="40" '+T+'>phone</text><text x="4" y="54" '+T+'>flat here</text><text x="4" y="132" '+T+'>flip screen</text><text x="4" y="146" '+T+'>closed, facing out</text></svg>'+
+    '<ul><li>Close the flip screen so it lies flat against the body.</li><li>Press the back of the phone flat against it. Portrait or landscape both work.</li><li>No room? Use any flat surface parallel to the camera\'s back, like the back edge of the tripod plate or cage. Not the side or the top.</li></ul>';
+}
+function render(){
+  let t='',ins='',btns=[];const seated=lv.pose==='seated',lensH=Math.round(eyeSub()*100);
+  if(lv.tiltMode){t='Camera tilt check';ins=(lv.tiltMethod==='top'?'Lay the phone flat on top of the camera, screen up, top edge pointing at the subject.':'Close the flip screen, then press the phone flat against it (portrait or landscape).')+' Adjust the tripod head until it reads right'+(lv.tilt!=null?'. It turns green when it matches your look ('+fmtTilt(lv.tilt)+').':', then tap Use this tilt.');btns=[['tiltDone','Done'],['tiltUse','Use this tilt','p']]}
+  else if(lv.calMode){t='Calibrate';ins='Hold the phone at your eyes and aim the cross at the floor at a spot exactly 2 m away (measure it once with a tape). Then tap "This is 2 m".';btns=[['calCancel','Cancel'],['calSet','This is 2 m','p']]}
+  else if(lv.step===1){t='Step 1 of 4 · Place the subject';
+    if(lv.phase==='subj'){ins='Stand where the interviewer\'s chair will go. Hold the phone at your eyes and aim the cross where the subject\'s chair legs (or feet) will touch the floor. Aim for '+cb.dA.toFixed(1)+' m, then tap Mark subject.';btns=[['markSubj','Mark subject','p']]}
+    else{ins='Subject marked at '+lv.subj.toFixed(2)+' m. Put tape there. Now aim where the wall or object behind that spot meets the floor, or tap Far / open.';btns=[['remark','Redo'],['bgFar','Far / open'],['saveBg','Save background','p']]}}
+  else if(lv.step===2){t='Step 2 of 4 · Go to the subject\'s spot';ins=(seated?'Put a chair on the mark and sit on it.':'Stand on the mark.')+' Hold the phone at your eyes and aim where the interviewer\'s chair legs touch the floor, then tap Lock.'+(lv.ref!=null?' Locked.':'');btns=[['lock','Lock interviewer','p']]}
+  else if(lv.step===3){t='Step 3 of 4 · Camera A';ins=lv.ref==null?'Do step 2 first: lock the interviewer.':'Stay '+(seated?'seated':'on the mark')+'. Turn slowly until STOP. Camera A goes about 45 cm to the '+sideWord(-sgI())+' of the interviewer\'s chair, '+Math.round(offA())+'° off the subject\'s eyeline. Aim down until it reads '+cb.dA.toFixed(1)+' m and tape the spot. Lens height: about '+lensH+' cm.'}
+  else{t='Step 4 of 4 · Camera B';ins=lv.ref==null?'Do step 2 first: lock the interviewer.':'Keep turning to the '+sideWord(-sgI())+' until STOP at '+cb.ang+'° from Camera A ('+Math.round(offA()+cb.ang)+'° off the subject\'s eyeline). Aim down until it reads '+cb.dB.toFixed(1)+' m and tape the spot. Same lens height: about '+lensH+' cm.'}
+  if(!lv.calMode&&!lv.tiltMode){if(lv.step>1)btns.unshift(['back','Back']);if(lv.step<4)btns.push(['next','Next',lv.step>=3?'p':'']);else btns.push(['done','Done','p'])}
+  $('cTitle').textContent=t;$('cInst').textContent=ins;
+  $('cBtns').innerHTML=btns.map(b=>'<button class="cbtn '+(b[2]||'')+'" data-c="'+b[0]+'">'+b[1]+'</button>').join('');
+  const ln=kit.length?kit[Math.min(bk.lens,kit.length-1)].name:'add in My kit';
+  if(lv.tiltMode){$('cChips').innerHTML=[['tmBack','On the back'+(lv.tiltMethod==='back'?' ●':'')],['tmTop','Flat on top'+(lv.tiltMethod==='top'?' ●':'')],['guide',lv.guide?'Hide guide':'Show guide']].map(c=>'<button class="cchip" data-c="'+c[0]+'">'+c[1]+'</button>').join('')}
+  else $('cChips').innerHTML=[['lens','Lens: '+esc(ln.length>22?ln.slice(0,21)+'…':ln)],['pose','Subject '+(seated?'seated':'standing')],['swap','Cam A on '+sideWord(-sgI())+' · swap'],['tilt','Tilt check'],['cal','Calibrate']].concat(lv.look?[['lookTag','Look: '+esc(lv.look)]]:[]).concat(lv.bgd!=null?[['card','Bokeh']]:[]).map(c=>'<button class="cchip" data-c="'+c[0]+'">'+c[1]+'</button>').join('');
+  $('gCard').hidden=!(lv.tiltMode&&lv.guide);if(!$('gCard').hidden)$('gCard').innerHTML=guideHtml();
+  $('bCard').hidden=lv.tiltMode||!(lv.card&&lv.bgd!=null);if(!$('bCard').hidden)$('bCard').innerHTML=cardHtml();
+}
+$('camView').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;readNow();const c=b.dataset.c,fl=lv.floor;
+  const needFloor=()=>{if(fl==null){$('cInst').textContent='Aim lower, at the floor, then tap again.';return false}return true};
+  if(c==='markSubj'){if(!needFloor())return;lv.subj=fl;lv.phase='bg'}
+  else if(c==='remark'){lv.phase='subj';lv.subj=null;lv.bgd=null;lv.card=false}
+  else if(c==='saveBg'||c==='bgFar'){if(c==='saveBg'&&!needFloor())return;lv.bgd=c==='bgFar'?10:Math.max(0.2,fl-lv.subj);bk.s=Math.round(cb.dA*20)/20;bk.bg=Math.min(10,Math.round(lv.bgd*10)/10);drawBk();lv.card=true}
+  else if(c==='lock'){if(!needFloor())return;lv.ref=lv.head;hs.eye=Math.round(eyeSub()*100);hs.lens=hs.eye;hs.pose=lv.pose;drawH();lv.step=3;lv.go=false}
+  else if(c==='next'){lv.step=Math.min(4,lv.step+1);lv.go=false}
+  else if(c==='back'){lv.step=Math.max(1,lv.step-1);lv.go=false}
+  else if(c==='done'){closeCam();return}
+  else if(c==='calSet'){if(!needFloor())return;lv.cal=Math.max(0.6,Math.min(1.6,lv.cal*2/fl));store.set('cal',lv.cal);lv.calMode=false}
+  else if(c==='calCancel'){lv.calMode=false}
+  else if(c==='tilt'){lv.tiltMode=true;lv.calMode=false;lv.guide=true}
+  else if(c==='tmBack'||c==='tmTop'){lv.tiltMethod=c==='tmTop'?'top':'back';store.set('tiltMethod',lv.tiltMethod)}
+  else if(c==='guide'){lv.guide=!lv.guide}
+  else if(c==='tiltDone'){lv.tiltMode=false}
+  else if(c==='tiltUse'){if(!lv.v)return;lv.tilt=Math.round(lv.tiltVal*10)/10;store.set('tilt',lv.tilt);const L=looks.find(x=>x.name===lv.look);if(L){L.tilt=lv.tilt;drawLooks()}}
+  else if(c==='cal'){lv.calMode=true}
+  else if(c==='lens'){if(kit.length){bk.lens=(Math.min(bk.lens,kit.length-1)+1)%kit.length;drawBk()}}
+  else if(c==='pose'){lv.pose=lv.pose==='seated'?'standing':'seated';store.set('pose',lv.pose)}
+  else if(c==='swap'){cb.side=cb.side==='left'?'right':'left';drawCB();lv.go=false}
+  else if(c==='card'){lv.card=!lv.card}
+  else if(c==='hideCard'){lv.card=false}
+  render()});
+function readNow(){const v=lv.v;if(!v)return null;
+  const pitch=Math.asin(Math.max(-1,Math.min(1,v[2])))*deg,head=Math.atan2(v[0],v[1])*deg;
+  const fl=pitch<-2?curH()/Math.tan(-pitch*rad):null;lv.head=head;lv.floor=fl&&fl<=8?fl:null;
+  lv.pitch=pitch;lv.roll=horizonRoll();lv.tiltVal=lv.tiltMethod==='top'&&lv.y?asinD(lv.y[2]):pitch;return{pitch,head,fl}}
 function loop(){
   if(!lv.on)return;
-  const v=lv.v;let hud='',turn='',go=false;
-  if(!v){hud='Waiting for motion sensors…'}
-  else{
-    const pitch=Math.asin(Math.max(-1,Math.min(1,v[2])))*deg,head=Math.atan2(v[0],v[1])*deg;lv.head=head;
-    const fl=pitch<-2?(lv.ph/100)/Math.tan(-pitch*rad):null;lv.floor=fl;
-    const dTxt=fl==null?'Aim lower, at the floor':(fl>15?'Too far to measure':fl.toFixed(2)+' m to the cross');
-    const near=(cur,tgt)=>{const df=cur-tgt;return Math.abs(df)<0.1?'Perfect distance':(df>0?'Move '+df.toFixed(1)+' m closer':'Move '+(-df).toFixed(1)+' m back')};
-    if(lv.step===1){hud=dTxt+(fl!=null&&lv.subj==null?'<small>'+near(fl,cb.dA)+' (target '+cb.dA.toFixed(1)+' m)</small>':lv.subj!=null&&fl!=null?'<small>Background is '+Math.max(0,fl-lv.subj).toFixed(1)+' m behind the subject</small>':'')}
-    else if(lv.step===2){hud=dTxt+'<small>Tilt '+Math.round(pitch)+'°</small>'}
+  const v=lv.v,r=readNow();let main='Waiting for motion sensors…',sub='',turn='',go=false;
+  if(r){
+    const {head,fl}=r;
+    main=lv.floor==null?'Aim lower, at the floor':lv.floor.toFixed(2)+' m';
+    if(lv.tiltMode){const p=lv.tiltVal,r=lv.roll,ok=lv.tilt!=null&&Math.abs(p-lv.tilt)<0.5&&Math.abs(r)<0.5;
+      main=fmtTilt(p).replace(/^l/,'L');sub='Horizon: '+(Math.abs(r)<0.5?'level':Math.abs(r).toFixed(1)+'° '+(r<0?'right side low':'left side low'))+(lv.tilt!=null?' · target '+fmtTilt(lv.tilt):'');
+      go=ok;if(ok)turn='Matches your look';}
+    else if(lv.calMode)sub='Aim at the spot 2 m away';
+    else if(lv.step===1)sub=lv.phase==='subj'?aimHint(lv.floor,cb.dA):(lv.floor!=null?'Background '+Math.max(0,lv.floor-lv.subj).toFixed(1)+' m behind the subject':'');
+    else if(lv.step===2)sub='Aim at the interviewer\'s chair spot';
+    else if(lv.ref==null)turn='Do step 2 first: lock the interviewer';
     else{
-      if(lv.ref==null){turn='Do step 2 first: lock Camera A'}
-      else{
-        const sgI=cb.side==='left'?1:-1,tgt=lv.step===3?sgI*Math.atan(0.45/cb.dA)*deg:-sgI*cb.ang,rel=norm(head-lv.ref),df=tgt-rel;
-        go=Math.abs(df)<2;
-        turn=go?'STOP. '+(lv.step===3?'Interviewer\'s seat is this way':'Camera B goes this way'):(df<0?'◀ Turn left ':'Turn right ▶ ').replace(/(left |right )/,'$1'+Math.abs(Math.round(df))+'° ');
-        const td=lv.step===3?Math.hypot(cb.dA,0.45):cb.dB;
-        hud=dTxt+(fl!=null?'<small>'+(Math.abs(fl-td)<0.1?'This is the spot. Mark it.':(fl<td?'Aim further out':'Aim closer in')+' (target '+td.toFixed(1)+' m)')+'</small>':'');
-      }
+      const tA=-sgI()*offA(),tgt=lv.step===3?tA:tA-sgI()*cb.ang,df=tgt-norm(head-lv.ref);
+      go=Math.abs(df)<2;
+      turn=go?'STOP. Camera '+(lv.step===3?'A':'B')+' is this way':(df<0?'◀ Turn left '+Math.abs(Math.round(df))+'°':'Turn right '+Math.abs(Math.round(df))+'° ▶');
+      sub=aimHint(lv.floor,lv.step===3?cb.dA:cb.dB);
     }
+    if(!lv.tiltMode&&fl!=null&&lv.floor==null)sub='Too close to level to measure. Tilt down more.';
   }
   if(go&&!lv.go)beep();lv.go=go;
-  $('hud').innerHTML=hud;$('turn').textContent=turn;$('turn').classList.toggle('go',go);
+  $('chud').innerHTML=main+(sub?'<small>'+sub+'</small>':'');$('turn').textContent=turn;$('turn').classList.toggle('go',go);
   requestAnimationFrame(loop);
 }
-drawStep();
 
 /* ---------- Height ---------- */
 const hs=store.get('h',{pose:'seated',eye:120,lens:110});
