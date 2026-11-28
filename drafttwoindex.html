@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shoot Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, practical on-set helper for a solo shooter
+   IDEA: a DP's overhead floor plan, drawn live as you change numbers
+   PICTURE: the top-down camera plan / sun-path compass fills each tool
+   COLOUR and TYPE: white or night ink, REC red lead, blueprint blue support, sun yellow only for the sun; Archivo
+   LAYOUT: red header band, sticky tool tabs, picture first then controls, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#15171c,#eef0f3);--mute:light-dark(#5b616e,#9aa1ad);--line:light-dark(#e2e4e9,#2b2f37);--card:light-dark(#f4f5f7,#1a1d23);--rec:#e0312b;--sky:light-dark(#1e66c8,#72b2ff);--sun:#f5b301}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--rec);color:#fff;padding:22px max(5vw,16px) 18px}
+header h1{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:800;display:flex;align-items:center;gap:12px}
+header h1 i{width:14px;height:14px;border-radius:50%;background:#fff;display:inline-block;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){header h1 i{animation:none}}
+header p{margin:6px 0 0;opacity:.92;max-width:60ch}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:0 max(5vw,8px)}
+.tab{flex:none;font:600 15px Archivo,sans-serif;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:14px 14px 11px;min-height:48px;cursor:pointer}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--rec)}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:20px max(5vw,16px) 48px}
+h2{font-size:24px;line-height:1.15;margin:0 0 4px}
+.lead{color:var(--mute);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.plan{background:var(--card);border-radius:14px;padding:8px}
+.plan svg{width:100%;height:auto;display:block}
+.ctl{display:grid;gap:16px}
+label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
+label.f span{display:flex;justify-content:space-between;gap:8px}
+label.f b{color:var(--rec);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--rec);height:32px}
+input[type=number],input[type=date],input[type=text],select{font:16px Archivo,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.out{border-left:4px solid var(--rec);padding:4px 0 4px 14px;display:grid;gap:8px}
+.big{font-size:clamp(24px,5vw,32px);font-weight:800;line-height:1.1}
+.out p{margin:0}
+.tip{color:var(--mute);font-size:15px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.t{background:var(--card);border-radius:10px;padding:10px 12px}
+.t small{display:block;color:var(--mute);font-size:13px}
+.t strong{font-size:18px;white-space:nowrap}
+a{color:var(--sky)}
+.btn{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--rec);color:#fff;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+ul.check{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+ul.check li{border-bottom:1px solid var(--line)}
+ul.check label{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;cursor:pointer}
+ul.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--rec);flex:none}
+ul.check input:checked+span{color:var(--mute);text-decoration:line-through}
+.hd{font-size:13px;font-weight:600;color:var(--mute);margin:20px 0 4px}
+.live{position:relative;aspect-ratio:3/4;max-height:72vh;width:100%;background:#16181d;border-radius:14px;overflow:hidden}
+.live video,.live #ov{position:absolute;inset:0;width:100%;height:100%}.live video{object-fit:cover}
+.hud{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-weight:800;font-size:clamp(22px,6vw,30px);line-height:1.15;text-shadow:0 1px 3px #000}
+.hud small{display:block;font-size:14px;font-weight:600;margin-top:4px}
+.turn{position:absolute;top:12px;left:12px;right:12px;text-align:center;color:#fff;font:800 26px/1.2 Archivo,sans-serif;padding:8px;border-radius:10px;text-shadow:0 1px 4px #000}
+.turn:empty{display:none}.turn.go{background:rgba(0,150,90,.9);text-shadow:none}
+.lsteps{padding-left:22px;margin:0 0 20px;display:grid;gap:6px;max-width:640px}
+.cam{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column;font-family:Archivo,system-ui,sans-serif}
+.cam video,.cam .thirds{position:absolute;inset:0;width:100%;height:100%}.cam video{object-fit:cover}
+.cam .cross{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);pointer-events:none}
+.ctop{position:relative;padding:calc(env(safe-area-inset-top) + 10px) 12px 14px;background:linear-gradient(rgba(0,0,0,.8),rgba(0,0,0,.55) 70%,transparent)}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ctitle{font-weight:800;font-size:18px}
+.cinst{margin:4px 0 10px;font-size:15px;line-height:1.35;text-shadow:0 1px 2px #000;max-width:60ch}
+.cchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.cchip{flex:none;font:600 13px Archivo,sans-serif;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:0 12px;min-height:40px}
+.cx{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:18px}
+.cx.sm{float:right;width:36px;height:36px;font-size:15px;margin:-4px -4px 4px 8px}
+.cmid{flex:1;position:relative}
+.cam .turn{top:8px}
+.bcard{position:absolute;left:12px;right:12px;bottom:8px;max-height:100%;overflow:auto;background:rgba(18,20,25,.9);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4}
+.bcard ul{margin:6px 0;padding-left:18px}.bcard .dim{color:#b9bec8;font-size:13px}
+.cbot{position:relative;padding:28px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,rgba(0,0,0,.8) 35%)}
+.chud{font-weight:800;font-size:clamp(26px,8vw,36px);line-height:1.1;text-shadow:0 1px 3px #000;margin-bottom:10px}
+.chud small{display:block;font-size:15px;font-weight:600;margin-top:4px}
+.cbtns{display:flex;gap:8px}.cbtn{flex:1;min-height:54px;border-radius:12px;border:0;background:rgba(255,255,255,.2);color:#fff;font:700 16px Archivo,sans-serif}.cbtn.p{background:#e0312b}
+.gcard svg{display:block;max-width:420px;margin:0 auto 4px}
+.ctop,.cmid,.cbot{z-index:1}
+@media (orientation:landscape) and (max-height:520px){
+ .ctop{padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+ .ctitle{font-size:15px}.cinst{font-size:13px;margin:2px 0 6px}.cchip{min-height:34px}
+ .cbot{padding:10px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ .chud{font-size:22px;margin-bottom:6px}.chud small{font-size:13px}.cbtn{min-height:44px;font-size:14px}
+ .bcard{font-size:13px}.gcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}.gcard svg{max-height:120px}.gcard .cx{position:absolute;top:6px;right:6px;margin:0}
+}
+.meter{font-size:clamp(32px,8vw,48px);font-weight:800}
+</style>
+</head>
+<body>
+<header>
+  <h1><i aria-hidden="true"></i>Shoot Assistant</h1>
+  <p>Your pocket DP for two-camera interviews: camera placement, height, sun and a pre-roll checklist.</p>
+</header>
+<nav role="tablist">
+  <button class="tab" role="tab" data-v="live">Live</button>
+  <button class="tab" role="tab" data-v="camera-b">Camera B</button>
+  <button class="tab" role="tab" data-v="lens">Lens</button>
+  <button class="tab" role="tab" data-v="bokeh">Bokeh</button>
+  <button class="tab" role="tab" data-v="kit">My kit</button>
+  <button class="tab" role="tab" data-v="height">Height</button>
+  <button class="tab" role="tab" data-v="light">Light</button>
+  <button class="tab" role="tab" data-v="sun">Sun</button>
+  <button class="tab" role="tab" data-v="checklist">Checklist</button>
+</nav>
+<main>
+
+<section id="v-live" hidden>
+  <h2>Live setup through your camera</h2>
+  <p class="lead">Walk the room with your phone. The camera fills the screen and guides you step by step, with every instruction and button on the screen.</p>
+  <ol class="lsteps">
+    <li><b>Place the subject.</b> Stand where the interviewer's chair goes, aim at the subject's spot and the background behind it.</li>
+    <li><b>Sit in the subject's spot.</b> Aim back at the interviewer's chair and lock it.</li>
+    <li><b>Camera A.</b> Turn until STOP, right beside the interviewer.</li>
+    <li><b>Camera B.</b> Keep turning until STOP at your angle.</li>
+  </ol>
+  <div class="ctl" style="max-width:520px">
+    <label class="f">Your height (cm)<input type="number" id="bodyH" inputmode="numeric" min="100" max="220"></label>
+    <p class="tip" style="margin:0">Whenever you measure, hold the phone in front of your eyes like you're taking a photo. The app works out the phone's height from yours. For extra accuracy, use the Calibrate button once on the camera screen.</p>
+    <div class="hd" style="margin:8px 0 0">Saved looks</div>
+    <p class="tip" style="margin:0">A look saves your camera distances, angle, side, lens, focal length, f-stop, lens height and camera tilt, so every interview in a series matches.</p>
+    <ul id="lookList" style="list-style:none;padding:0;margin:0;display:grid;gap:8px"></ul>
+    <div class="row2"><label class="f">Name this setup<input type="text" id="lookName" placeholder="e.g. Campaign interviews"></label><div style="align-self:end"><button class="btn ghost" id="lookSave" type="button" style="width:100%">Save as a look</button></div></div>
+    <p style="margin:0"><button class="btn" id="liveGo">Start camera</button></p>
+    <p class="tip" id="liveMsg" style="margin:0"></p>
+  </div>
+  <div class="cam" id="camView" hidden>
+    <video id="vid" playsinline muted autoplay></video>
+    <svg class="thirds" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0V300M200 0V300M0 100H300M0 200H300" stroke="#fff" stroke-opacity=".3" vector-effect="non-scaling-stroke"/></svg>
+    <svg class="cross" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 6V24M30 36V54M6 30H24M36 30H54" stroke="#000" stroke-opacity=".5" stroke-width="6"/><path d="M30 6V24M30 36V54M6 30H24M36 30H54" stroke="#ff3b30" stroke-width="3"/><circle cx="30" cy="30" r="3" fill="#ff3b30"/></svg>
+    <div class="ctop">
+      <div class="crow"><div class="ctitle" id="cTitle"></div><button class="cx" id="cClose" aria-label="Close camera">✕</button></div>
+      <div class="cinst" id="cInst"></div>
+      <div class="cchips" id="cChips"></div>
+    </div>
+    <div class="cmid"><div class="turn" id="turn"></div><div class="bcard" id="bCard" hidden></div><div class="bcard gcard" id="gCard" hidden></div></div>
+    <div class="cbot">
+      <div class="chud" id="chud"></div>
+      <div class="cbtns" id="cBtns"></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-camera-b">
+  <h2>Where does Camera B go?</h2>
+  <p class="lead">Set Camera A first, then dial in the numbers. The plan is drawn from above.</p>
+  <div class="grid">
+    <div class="plan"><svg id="cbSvg" viewBox="0 0 440 400" role="img" aria-label="Top-down camera plan"></svg></div>
+    <div class="ctl">
+      <div class="out" aria-live="polite">
+        <div class="big" id="cbBig"></div>
+        <p id="cbWalk"></p>
+        <p class="tip" id="cbTip"></p>
+      </div>
+      <label class="f"><span>Camera A to subject <b id="dAv"></b></span><input type="range" id="dA" min="1" max="6" step="0.1"></label>
+      <label class="f"><span>Camera B to subject <b id="dBv"></b></span><input type="range" id="dB" min="0.8" max="6" step="0.1"></label>
+      <div class="f" style="display:grid;gap:6px;font-weight:600;font-size:15px">
+        <span style="display:flex;justify-content:space-between">Angle between cameras <b id="angv" style="color:var(--rec)"></b></span>
+        <div class="chips" id="angChips"><button class="chip" data-a="15">15°</button><button class="chip" data-a="30">30°</button><button class="chip" data-a="45">45°</button></div>
+        <input type="range" id="ang" min="10" max="60" step="5" aria-label="Angle">
+      </div>
+      <div style="display:grid;gap:6px;font-weight:600;font-size:15px">Interviewer sits on the
+        <div class="chips" id="sideChips"><button class="chip" data-s="left">Left of Camera A</button><button class="chip" data-s="right">Right of Camera A</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-lens" hidden>
+  <h2>How far should the camera stand?</h2>
+  <p class="lead">Pick your camera, lens and shot. The sensor size sets how much the lens sees, so this gives you the distance.</p>
+  <div class="grid">
+    <div class="plan"><svg id="lSvg" viewBox="0 0 360 230" role="img" aria-label="Frame preview"></svg></div>
+    <div class="ctl">
+      <div class="out" aria-live="polite"><div class="big" id="lBig"></div><p id="lInfo"></p><p class="tip" id="lTip"></p></div>
+      <label class="f">Camera and mode<select id="cam"></select></label>
+      <div style="display:grid;gap:6px;font-weight:600;font-size:15px">
+        <span style="display:flex;justify-content:space-between">Focal length <b id="flv" style="color:var(--rec)"></b></span>
+        <div class="chips" id="flChips"><button class="chip" data-f="15">15 mm</button><button class="chip" data-f="22">22 mm</button><button class="chip" data-f="35">35 mm</button><button class="chip" data-f="50">50 mm</button></div>
+        <input type="range" id="fl" min="10" max="200" step="1" aria-label="Focal length">
+      </div>
+      <div style="display:grid;gap:6px;font-weight:600;font-size:15px">Shot
+        <div class="chips" id="shotChips"></div>
+      </div>
+      <p><button class="btn" id="useA">Use this distance for Camera A</button></p>
+    </div>
+  </div>
+</section>
+
+<section id="v-bokeh" hidden>
+  <h2>How do I get a nice blurry background?</h2>
+  <p class="lead">Pick a lens from your kit. The preview shows how soft the background will look, and which f-stop keeps the face sharp.</p>
+  <div class="grid">
+    <div class="plan"><svg id="bSvg" viewBox="0 0 360 222" role="img" aria-label="Background blur preview"></svg></div>
+    <div class="ctl">
+      <div class="out" aria-live="polite" id="bOut"></div>
+      <label class="f">Lens<select id="bLens"></select></label>
+      <p style="margin:-6px 0 0"><a href="#kit" class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none">+ Add or edit my lenses</a></p>
+      <label class="f" id="bFRow"><span>Focal length <b id="bFv"></b></span><input type="range" id="bF" step="1"></label>
+      <div style="display:grid;gap:6px;font-weight:600;font-size:15px">f-stop<div class="chips" id="bStops"></div></div>
+      <label class="f"><span>Camera to subject <b id="bSv"></b></span><input type="range" id="bS" min="0.5" max="6" step="0.05"></label>
+      <label class="f"><span>Subject to background <b id="bBgv"></b></span><input type="range" id="bBg" min="0.2" max="10" step="0.1"></label>
+    </div>
+  </div>
+</section>
+
+<section id="v-kit" hidden>
+  <h2>My lenses</h2>
+  <p class="lead">Save the lenses you own. The Bokeh tab only offers the f-stops each lens can actually reach.</p>
+  <ul id="kitList" style="list-style:none;padding:0;margin:0 0 20px;display:grid;gap:10px"></ul>
+  <div class="hd">Quick add a common M50 lens</div>
+  <div class="chips" id="presetChips" style="margin-bottom:20px"></div>
+  <form id="kitForm" class="ctl" style="max-width:560px">
+    <div class="hd" style="margin:0">Or add your own</div>
+    <label class="f">Lens name<input type="text" id="kName" placeholder="e.g. Canon EF 50mm f/1.8" required></label>
+    <div class="row2">
+      <label class="f">Shortest focal (mm)<input type="number" id="kMin" inputmode="decimal" min="4" max="800" required></label>
+      <label class="f">Longest focal (mm)<input type="number" id="kMax" inputmode="decimal" min="4" max="800" placeholder="same if prime"></label>
+    </div>
+    <div class="row2">
+      <label class="f">Widest f-stop at short end<input type="number" id="kNW" inputmode="decimal" step="0.1" min="0.7" max="32" required></label>
+      <label class="f">Widest f-stop at long end<input type="number" id="kNT" inputmode="decimal" step="0.1" min="0.7" max="32" placeholder="same if fixed"></label>
+    </div>
+    <p class="tip" style="margin:0">Find these printed on the lens barrel, e.g. "15-45mm 1:3.5-6.3" means 15 to 45 mm, f/3.5 to f/6.3.</p>
+    <p style="margin:0"><button class="btn" type="submit">Add lens</button></p>
+  </form>
+</section>
+
+<section id="v-light" hidden>
+  <h2>Where do the lights go?</h2>
+  <p class="lead">Seen from above. The key light goes on the side the subject looks toward, so the face gets soft shape.</p>
+  <div class="grid">
+    <div class="plan"><svg id="liSvg" viewBox="0 0 440 400" role="img" aria-label="Top-down lighting plan"></svg></div>
+    <div class="ctl">
+      <div class="chips" id="liChips"><button class="chip" data-k="three">Three lights</button><button class="chip" data-k="one">One light + reflector</button><button class="chip" data-k="window">Window light</button></div>
+      <div class="out" id="liOut"></div>
+      <p class="tip">The interviewer side comes from the Camera B tab (now: <b id="liSide"></b> of Camera A).</p>
+    </div>
+  </div>
+</section>
+
+<section id="v-height" hidden>
+  <h2>Is the camera at the right height?</h2>
+  <p class="lead">For interviews, the lens sits at the subject's eye level. Measure both from the floor.</p>
+  <div class="grid">
+    <div class="plan"><svg id="hSvg" viewBox="0 0 440 340" role="img" aria-label="Height comparison"></svg></div>
+    <div class="ctl">
+      <div class="out" aria-live="polite"><div class="big" id="hBig"></div><p class="tip" id="hTip"></p></div>
+      <div class="chips" id="poseChips"><button class="chip" data-p="seated">Seated subject</button><button class="chip" data-p="standing">Standing subject</button></div>
+      <div class="row2">
+        <label class="f">Subject's eye height (cm)<input type="number" id="eye" inputmode="numeric" min="40" max="220"></label>
+        <label class="f">Lens height (cm)<input type="number" id="lens" inputmode="numeric" min="20" max="250"></label>
+      </div>
+      <p class="tip">No tape? Stand three feet back, crouch until your eyes line up with the subject's, then see whether the lens is above or below your line of sight.</p>
+      <div>
+        <div class="hd">Phone tilt meter</div>
+        <div class="meter" id="tilt">–</div>
+        <p class="tip" id="tiltNote">Hold the phone upright against the back of the camera and tap start.</p>
+        <button class="btn ghost" id="tiltBtn">Start tilt meter</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-sun" hidden>
+  <h2>Where's the sun?</h2>
+  <p class="lead">The yellow line is the sun's path across the sky for the day. Drag the time to see where it'll be.</p>
+  <div class="grid">
+    <div class="plan"><svg id="sSvg" viewBox="0 0 340 340" role="img" aria-label="Sun path compass"></svg></div>
+    <div class="ctl">
+      <div class="out" aria-live="polite"><div class="big" id="sBig"></div><p id="sAdv"></p></div>
+      <label class="f"><span>Time <b id="tmv"></b></span><input type="range" id="tm" min="0" max="1439" step="5"></label>
+      <div class="row2">
+        <label class="f">Location<select id="loc"></select></label>
+        <label class="f">Date<input type="date" id="dt"></label>
+      </div>
+      <div class="row2" id="custom" hidden>
+        <label class="f">Latitude<input type="number" id="lat" step="0.0001"></label>
+        <label class="f">Longitude<input type="number" id="lng" step="0.0001"></label>
+      </div>
+      <div class="times" id="times"></div>
+      <p class="tip">Weather: <a id="wx" href="#" target="_blank" rel="noopener">check the forecast for this spot</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="v-checklist" hidden>
+  <h2>Before you hit record</h2>
+  <p class="lead">Run through this on every setup. Ticks are kept on this device.</p>
+  <ul class="check" id="cl"></ul>
+  <p><button class="btn ghost" id="clReset">Clear all ticks</button></p>
+</section>
+
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('sa-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sa-'+k,JSON.stringify(v))}catch(e){}}};
+const rad=Math.PI/180,deg=180/Math.PI;
+
+/* tabs */
+const views=['live','camera-b','lens','bokeh','kit','height','light','sun','checklist'];
+function show(v){if(!views.includes(v))v='live';views.forEach(x=>{$('v-'+x).hidden=x!==v;document.querySelector('[data-v="'+x+'"]').setAttribute('aria-selected',x===v)})}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{try{location.hash=b.dataset.v}catch(e){}show(b.dataset.v)}));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+
+/* ---------- Camera B ---------- */
+const cb=store.get('cb',{dA:2,dB:1.6,ang:30,side:'left'});
+function camIcon(P,S,label,col){
+  const a=Math.atan2(S.y-P.y,S.x-P.x)*deg;
+  return '<g transform="translate('+P.x+' '+P.y+') rotate('+a+')"><rect x="-16" y="-11" width="22" height="22" rx="4" fill="'+col+'"/><path d="M6 -6 L18 -11 L18 11 L6 6 Z" fill="'+col+'"/></g>'+
+  '<text x="'+P.x+'" y="'+(P.y+32)+'" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">'+label+'</text>';
+}
+function drawCB(){
+  const {dA,dB,ang,side}=cb, th=ang*rad, sgB=side==='left'?1:-1;
+  const sc=270/Math.max(dA,dB), S={x:220-sgB*90,y:60};
+  const A={x:S.x,y:S.y+dA*sc}, B={x:S.x+sgB*dB*sc*Math.sin(th),y:S.y+dB*sc*Math.cos(th)};
+  const off=Math.min(0.45*sc,70), I={x:A.x-sgB*off,y:A.y-14};
+  let vx=I.x-S.x,vy=I.y-S.y;const vl=Math.hypot(vx,vy);vx/=vl;vy/=vl;
+  const r=62,p1={x:S.x,y:S.y+r},p2={x:S.x+sgB*r*Math.sin(th),y:S.y+r*Math.cos(th)};
+  const lb={x:S.x+sgB*(r+22)*Math.sin(th/2),y:S.y+(r+22)*Math.cos(th/2)};
+  const ab=Math.sqrt(dA*dA+dB*dB-2*dA*dB*Math.cos(th));
+  const m={x:(A.x+B.x)/2,y:(A.y+B.y)/2};
+  $('cbSvg').innerHTML=
+   '<line x1="'+(S.x-vx*70)+'" y1="'+(S.y-vy*70)+'" x2="'+(S.x+vx*600)+'" y2="'+(S.y+vy*600)+'" stroke="var(--rec)" stroke-width="2" stroke-dasharray="7 6"/>'+
+   '<text x="'+(S.x-vx*60+(sgB>0?-6:6))+'" y="'+(S.y-vy*60-6)+'" text-anchor="'+(sgB>0?'end':'start')+'" font-size="12" fill="var(--rec)" font-weight="700">180° line: keep both cameras this side</text>'+
+   '<line x1="'+S.x+'" y1="'+S.y+'" x2="'+A.x+'" y2="'+A.y+'" stroke="var(--mute)" stroke-width="1.5"/>'+
+   '<line x1="'+S.x+'" y1="'+S.y+'" x2="'+B.x+'" y2="'+B.y+'" stroke="var(--mute)" stroke-width="1.5"/>'+
+   '<path d="M'+p1.x+' '+p1.y+' A'+r+' '+r+' 0 0 '+(sgB>0?0:1)+' '+p2.x+' '+p2.y+'" fill="none" stroke="var(--sky)" stroke-width="3"/>'+
+   '<text x="'+lb.x+'" y="'+(lb.y+5)+'" text-anchor="middle" font-size="16" font-weight="800" fill="var(--sky)">'+ang+'°</text>'+
+   '<line x1="'+A.x+'" y1="'+A.y+'" x2="'+B.x+'" y2="'+B.y+'" stroke="var(--sky)" stroke-width="2" stroke-dasharray="3 5"/>'+
+   '<text x="'+(m.x+sgB*8)+'" y="'+(m.y+20)+'" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sky)">'+ab.toFixed(2)+' m</text>'+
+   '<circle cx="'+I.x+'" cy="'+I.y+'" r="10" fill="none" stroke="currentColor" stroke-width="2"/>'+
+   '<text x="'+I.x+'" y="'+(I.y-18)+'" text-anchor="middle" font-size="12" fill="var(--mute)">Interviewer</text>'+
+   '<circle cx="'+S.x+'" cy="'+S.y+'" r="15" fill="currentColor"/>'+
+   '<text x="'+S.x+'" y="'+(S.y-24)+'" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Subject</text>'+
+   camIcon(A,S,'Cam A','var(--ink)')+camIcon(B,S,'Cam B','var(--rec)');
+  const bSide=side==='left'?'right':'left';
+  $('cbBig').textContent='Camera B: '+dB.toFixed(1)+' m out, '+ang+'° to the '+bSide;
+  $('cbWalk').textContent='From Camera A, Camera B sits '+ab.toFixed(2)+' m away (about '+(Math.round(ab/0.7)<=1?'1 normal step':Math.round(ab/0.7)+' normal steps')+') on the '+bSide+', away from the interviewer.';
+  $('cbTip').textContent=(dB<dA?'B is closer, so use it for the tight shot (shoulders up) and A for the medium (waist up). ':'Use one camera for a medium shot (waist up) and the other for a tight shot (shoulders up). ')+'Aim B at the subject\'s nearer eye and match lens height on both cameras.';
+  $('dA').value=dA;$('dB').value=dB;$('ang').value=ang;
+  $('dAv').textContent=dA.toFixed(1)+' m';$('dBv').textContent=dB.toFixed(1)+' m';$('angv').textContent=ang+'°';
+  document.querySelectorAll('#angChips .chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.a===ang));
+  document.querySelectorAll('#sideChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===side));
+  store.set('cb',cb);
+  if(typeof drawLi==='function')drawLi();
+}
+$('dA').addEventListener('input',e=>{cb.dA=+e.target.value;drawCB()});
+$('dB').addEventListener('input',e=>{cb.dB=+e.target.value;drawCB()});
+$('ang').addEventListener('input',e=>{cb.ang=+e.target.value;drawCB()});
+document.querySelectorAll('#angChips .chip').forEach(c=>c.addEventListener('click',()=>{cb.ang=+c.dataset.a;drawCB()}));
+document.querySelectorAll('#sideChips .chip').forEach(c=>c.addEventListener('click',()=>{cb.side=c.dataset.s;drawCB()}));
+var drawLi;
+drawCB();
+
+/* ---------- Lens ---------- */
+const cams=[['Canon M50, 1080p (APS-C)',22.3,1.6],['Canon M50, 4K (extra crop)',14.3,2.5],['Full-frame camera',36,1],['Micro Four Thirds',17.3,2]];
+const shots=[['Wide (whole body seated)',1.7],['Medium (waist up)',0.95],['Medium close (chest up)',0.6],['Close-up (shoulders up)',0.4],['Extreme close-up (eyes)',0.18]];
+$('cam').innerHTML=cams.map((c,i)=>'<option value="'+i+'">'+c[0]+'</option>').join('');
+$('shotChips').innerHTML=shots.map((s,i)=>'<button class="chip" data-s="'+i+'">'+s[0]+'</button>').join('');
+const ls=store.get('lens',{cam:0,f:22,shot:1});
+let lensDist=2;
+function drawL(){
+  const c=cams[ls.cam],sw=c[1],sh=sw*9/16,h=shots[ls.shot][1],f=ls.f;
+  const d=f*h/sh;lensDist=d;
+  const hfov=2*Math.atan(sw/(2*f))*deg,eq=Math.round(f*c[2]);
+  $('lBig').textContent='Stand '+d.toFixed(2)+' m from the subject';
+  $('lInfo').textContent='At '+f+' mm, the frame is about '+Math.round(h*100)+' cm tall and '+Math.round(h*16/9*100)+' cm wide at the subject. That\'s a '+Math.round(hfov)+'° view, like '+eq+' mm on full frame.';
+  $('lTip').textContent=d<1?'Under 1 m the lens starts to stretch noses and foreheads. Step back and zoom in (or use a longer lens) for flattering faces.':(eq<35&&ls.shot>=2?'Wide lenses close to a face distort it. For close-ups, a 50 mm on the M50 (about 80 mm look) is more flattering.':'Measure from the camera sensor (the ⊖ mark on the top of the camera) to the subject\'s eyes.');
+  $('cam').value=ls.cam;$('fl').value=f;$('flv').textContent=f+' mm';
+  document.querySelectorAll('#flChips .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===f));
+  document.querySelectorAll('#shotChips .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===ls.shot));
+  const W=320,Hh=180,ox=20,oy=24,s=Hh/h,ex=ox+W/2,ey=oy+Hh/3;
+  const P=(x,y)=>[ex+x*s,ey-y*s];
+  const [hx,hy]=P(0,0.02),[shx,shy]=P(-0.24,-0.26);
+  $('lSvg').innerHTML='<defs><clipPath id="fr"><rect x="'+ox+'" y="'+oy+'" width="'+W+'" height="'+Hh+'" rx="6"/></clipPath></defs>'+
+   '<rect x="'+ox+'" y="'+oy+'" width="'+W+'" height="'+Hh+'" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>'+
+   '<g clip-path="url(#fr)" fill="currentColor"><rect x="'+shx+'" y="'+shy+'" width="'+(0.48*s)+'" height="'+(2*s)+'" rx="'+(0.12*s)+'"/>'+
+   '<rect x="'+(ex-0.06*s)+'" y="'+(ey+0.06*s)+'" width="'+(0.12*s)+'" height="'+(0.22*s)+'"/>'+
+   '<ellipse cx="'+hx+'" cy="'+hy+'" rx="'+(0.085*s)+'" ry="'+(0.115*s)+'"/>'+
+   '<rect x="'+(ex-0.055*s)+'" y="'+(ey-0.012*s)+'" width="'+(0.03*s)+'" height="'+(0.012*s)+'" fill="var(--bg)"/><rect x="'+(ex+0.025*s)+'" y="'+(ey-0.012*s)+'" width="'+(0.03*s)+'" height="'+(0.012*s)+'" fill="var(--bg)"/></g>'+
+   [1,2].map(i=>'<line x1="'+(ox+W*i/3)+'" x2="'+(ox+W*i/3)+'" y1="'+oy+'" y2="'+(oy+Hh)+'" stroke="var(--rec)" stroke-width="1" opacity=".7"/><line y1="'+(oy+Hh*i/3)+'" y2="'+(oy+Hh*i/3)+'" x1="'+ox+'" x2="'+(ox+W)+'" stroke="var(--rec)" stroke-width="1" opacity=".7"/>').join('')+
+   '<text x="'+ox+'" y="16" font-size="12" font-weight="700" fill="var(--mute)">Frame preview with thirds grid</text>'+
+   '<text x="'+(ox+W)+'" y="'+(oy+Hh+20)+'" text-anchor="end" font-size="12" fill="var(--mute)">'+shots[ls.shot][0]+'</text>';
+  store.set('lens',ls);
+}
+$('cam').addEventListener('change',e=>{ls.cam=+e.target.value;drawL()});
+$('fl').addEventListener('input',e=>{ls.f=+e.target.value;drawL()});
+document.querySelectorAll('#flChips .chip').forEach(b=>b.addEventListener('click',()=>{ls.f=+b.dataset.f;drawL()}));
+document.querySelectorAll('#shotChips .chip').forEach(b=>b.addEventListener('click',()=>{ls.shot=+b.dataset.s;drawL()}));
+$('useA').addEventListener('click',()=>{cb.dA=Math.round(Math.max(1,Math.min(6,lensDist))*10)/10;drawCB();try{location.hash='camera-b'}catch(e){}show('camera-b')});
+drawL();
+
+/* ---------- Light ---------- */
+let lk=store.get('lk','three');
+const lightIcon=(P,S,label,col,note)=>{const a=Math.atan2(S.y-P.y,S.x-P.x)*deg;
+  return '<g transform="translate('+P.x+' '+P.y+') rotate('+a+')"><path d="M-10 -9 L10 -18 L10 18 L-10 9 Z" fill="'+col+'"/><path d="M12 -18 L40 -30 M12 18 L40 30" stroke="'+col+'" stroke-width="1.5" opacity=".5"/></g>'+
+  '<text x="'+P.x+'" y="'+(P.y+(P.y<S.y+20?-26:34))+'" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">'+label+'</text>'+(note?'<text x="'+P.x+'" y="'+(P.y+(P.y<S.y+20?-12:48))+'" text-anchor="middle" font-size="11" fill="var(--mute)">'+note+'</text>':'')};
+drawLi=function(){
+  const sg=cb.side==='left'?-1:1;/* interviewer side on screen */
+  const S={x:220,y:150},A={x:220,y:340},off=(a,r)=>({x:S.x+sg*r*Math.sin(a*rad),y:S.y+r*Math.cos(a*rad)});
+  let s='<circle cx="'+S.x+'" cy="'+S.y+'" r="15" fill="currentColor"/><text x="'+(S.x-sg*26)+'" y="'+(S.y-18)+'" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Subject</text>'+
+   '<circle cx="'+(A.x+sg*60)+'" cy="'+(A.y-14)+'" r="10" fill="none" stroke="currentColor" stroke-width="2"/><text x="'+(A.x+sg*60)+'" y="'+(A.y+16)+'" text-anchor="middle" font-size="12" fill="var(--mute)">Interviewer</text>'+
+   camIcon(A,S,'Cam A','var(--ink)');
+  let html='';
+  if(lk==='window'){
+    const w=off(50,150);
+    s+='<rect x="'+(sg>0?400:20)+'" y="40" width="20" height="200" fill="var(--sky)" opacity=".35"/><text x="'+(sg>0?395:45)+'" y="32" text-anchor="'+(sg>0?'end':'start')+'" font-size="13" font-weight="700" fill="var(--sky)">Window</text>'+
+     lightIcon({x:sg>0?396:44,y:w.y},S,'','var(--sky)')+lightIcon(off(-80,110),S,'Reflector','var(--mute)','white side');
+    html='<div class="big">Window at 45° to the face</div><p>Turn the chair so the window is beside and slightly in front of the subject, on the side they look toward. Put a reflector (or a white sheet) on the other side to lift the shadows.</p><p class="tip">Never shoot straight into the window. Switch off warm ceiling bulbs so the colours don\'t mix, and set white balance to daylight (about 5600K).</p>';
+  }else{
+    s+=lightIcon(off(45,130),S,'Key light','var(--sun)','45°, a bit above eyes');
+    if(lk==='three'){s+=lightIcon(off(-50,120),S,'Fill light','var(--sky)','half as bright')+lightIcon(off(-150,95),S,'Back light','var(--rec)','behind, above head');
+      html='<div class="big">Key, fill and back</div><p><b>Key:</b> 1–1.5 m from the subject, 45° toward their eye line, raised so it points slightly down. It\'s the brightest light.</p><p><b>Fill:</b> the opposite side, about half the brightness (or further away) so the shadow side still has detail.</p><p><b>Back light:</b> behind the subject on the key\'s opposite side, above head height, to separate hair and shoulders from the background.</p>';}
+    else{s+=lightIcon(off(-60,100),S,'Reflector','var(--mute)','bounces key back');
+      html='<div class="big">One light plus a reflector</div><p><b>Key:</b> 1–1.5 m away, 45° toward their eye line and a bit above eye level, pointing slightly down.</p><p><b>Reflector:</b> on the other side of the face, angled to bounce the key light back into the shadows. Move it closer for more fill.</p>';}
+    html+='<p class="tip">Use soft light: a softbox, an umbrella, or a light bounced off a white wall. Keep all lights the same colour (all daylight or all warm), and check there are no shadows from the lights in the background.</p>';
+  }
+  $('liSvg').innerHTML=s;$('liOut').innerHTML=html;$('liSide').textContent=cb.side;
+  document.querySelectorAll('#liChips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===lk));
+  store.set('lk',lk);
+};
+document.querySelectorAll('#liChips .chip').forEach(b=>b.addEventListener('click',()=>{lk=b.dataset.k;drawLi()}));
+drawLi();
+
+/* ---------- Kit + Bokeh ---------- */
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let kit=store.get('kit',[{name:'Canon EF-M 15-45mm (kit lens)',fmin:15,fmax:45,nW:3.5,nT:6.3}]);
+const bk=store.get('bk',{lens:0,f:45,N:6.3,s:null,bg:1.5});
+const presets=[['Canon EF-M 15-45mm (kit lens)',15,45,3.5,6.3],['Canon EF-M 22mm f/2',22,22,2,2],['Canon EF-M 32mm f/1.4',32,32,1.4,1.4],['Canon EF 50mm f/1.8 STM (with adapter)',50,50,1.8,1.8],['Sigma 16mm f/1.4',16,16,1.4,1.4],['Viltrox 23mm f/1.4',23,23,1.4,1.4]];
+const stops=[1.2,1.4,1.8,2,2.2,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,11,16];
+const rangeTxt=l=>(l.fmin===l.fmax?l.fmin+' mm':l.fmin+'–'+l.fmax+' mm')+', widest f/'+l.nW+(l.nT!==l.nW?' to f/'+l.nT:'');
+const maxN=(l,f)=>l.fmax===l.fmin?l.nW:Math.round((l.nW+(l.nT-l.nW)*(f-l.fmin)/(l.fmax-l.fmin))*10)/10;
+function dof(f,N,s,c){const H=f*f/(N*c)+f;return{near:s*(H-f)/(H+s-2*f),far:s<H?s*(H-f)/(H-s):Infinity}}
+const blurPct=(f,N,s,xd,sw)=>f*(f/(s-f))/N*xd/(s+xd)/sw*100;
+const balls=[[.08,.2,'#ffcf5a'],[.2,.62,'#ff8a5c'],[.3,.15,'#ffe39a'],[.72,.2,'#ffcf5a'],[.86,.55,'#9fd0ff'],[.93,.18,'#ff8a5c'],[.62,.7,'#ffe39a'],[.14,.85,'#9fd0ff'],[.8,.82,'#ffcf5a']];
+function drawKit(){
+  $('kitList').innerHTML=kit.length?kit.map((l,i)=>'<li class="t" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><strong style="font-size:16px;white-space:normal">'+esc(l.name)+'</strong><small>'+esc(rangeTxt(l))+'</small></div><button class="btn ghost" type="button" data-del="'+i+'">Remove</button></li>').join(''):'<li class="tip">No lenses yet. Add one below.</li>';
+  $('presetChips').innerHTML=presets.map((p,i)=>'<button class="chip" type="button" data-p="'+i+'">+ '+esc(p[0])+'</button>').join('');
+  store.set('kit',kit);drawBk();
+}
+function drawBk(){
+  if(!kit.length){$('bOut').innerHTML='<div class="big">Add a lens first</div><p>Go to the My kit tab and add the lenses you own.</p>';$('bLens').innerHTML='';return}
+  bk.lens=Math.min(bk.lens,kit.length-1);const l=kit[bk.lens];
+  bk.f=Math.max(l.fmin,Math.min(l.fmax,bk.f));
+  const mn=maxN(l,bk.f),avail=[mn,...stops.filter(x=>x>mn+0.05)];
+  if(!avail.includes(bk.N))bk.N=avail.reduce((a,b)=>Math.abs(b-bk.N)<Math.abs(a-bk.N)?b:a);
+  const s=bk.s==null?Math.round(lensDist*20)/20:bk.s,c=cams[ls.cam],sw=c[1],coc=sw*1.2/1500;
+  const d=dof(bk.f,bk.N,s*1000,coc),depth=(d.far-d.near)/10;
+  const bl=blurPct(bk.f,bk.N,s*1000,bk.bg*1000,sw);
+  const rec=avail.find(n=>{const q=dof(bk.f,n,s*1000,coc);return q.far-q.near>=150})||avail[avail.length-1];
+  const word=bl<0.4?'background mostly sharp':bl<1.2?'slight blur':bl<2.5?'nice soft blur':'creamy blur';
+  const tips=[];
+  if(bl<1.2)tips.push('For more blur: move the subject further from the background (try '+(bk.bg+1.5).toFixed(1)+' m)'+(bk.f<l.fmax?', zoom in to '+l.fmax+' mm and step back':'')+(bk.N>mn?', open up to f/'+mn:'')+(l.nW>=3.5?', or use a fast prime like a 50 mm f/1.8':'')+'.');
+  if(l.fmax!==l.fmin&&l.nT!==l.nW)tips.push('This zoom gets darker as you zoom in: f/'+l.nW+' is only possible at '+l.fmin+' mm, and at '+bk.f+' mm the widest is f/'+mn+'.');
+  tips.push('Lamps, fairy lights or a sunny window behind the subject turn into round bokeh balls.');
+  if(bk.N<4)tips.push('Outdoors in daylight, a wide f-stop lets in a lot of light. Use an ND filter so you can keep the shutter at double your frame rate (1/50 for 25 fps).');
+  $('bOut').innerHTML='<div class="big">f/'+bk.N+': '+word+'</div>'+
+   '<p>In focus from '+(d.near/1000).toFixed(2)+' m to '+(d.far===Infinity?'infinity':(d.far/1000).toFixed(2)+' m')+', so about '+(depth>1000?'everything':Math.round(depth)+' cm')+' of sharp space around the face.</p>'+
+   '<p><b>Best for interviews: f/'+rec+'.</b> It\'s the widest setting that keeps both eyes sharp if they lean a little (about 15 cm of focus).'+(bk.N<rec?' At f/'+bk.N+' a small lean will go soft, so use face-tracking autofocus.':'')+'</p>'+
+   '<p class="tip">'+tips.map(esc).join(' ')+'</p>';
+  $('bLens').innerHTML=kit.map((k,i)=>'<option value="'+i+'">'+esc(k.name)+'</option>').join('');$('bLens').value=bk.lens;
+  $('bFRow').hidden=l.fmin===l.fmax;$('bF').min=l.fmin;$('bF').max=l.fmax;$('bF').value=bk.f;$('bFv').textContent=bk.f+' mm';
+  $('bStops').innerHTML=avail.map(n=>'<button class="chip" type="button" data-n="'+n+'" aria-pressed="'+(n===bk.N)+'">f/'+n+'</button>').join('');
+  $('bS').value=s;$('bSv').textContent=s.toFixed(2)+' m';$('bBg').value=bk.bg;$('bBgv').textContent=bk.bg.toFixed(1)+' m';
+  const W=320,Hh=180,ox=20,oy=10,D=Math.max(3,bl/100*W),sc=Hh/0.6,ex=ox+W/2,ey=oy+Hh/3;
+  $('bSvg').innerHTML='<defs><clipPath id="bfr"><rect x="'+ox+'" y="'+oy+'" width="'+W+'" height="'+Hh+'" rx="6"/></clipPath><filter id="bb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="'+Math.min(14,D/4).toFixed(1)+'"/></filter><filter id="bd"><feGaussianBlur stdDeviation="'+Math.min(4,D/14).toFixed(2)+'"/></filter></defs>'+
+   '<g clip-path="url(#bfr)"><rect x="'+ox+'" y="'+oy+'" width="'+W+'" height="'+Hh+'" fill="#2b2f3a"/>'+
+   '<g filter="url(#bb)"><rect x="'+(ox+30)+'" y="'+oy+'" width="10" height="'+Hh+'" fill="#4a5163"/><rect x="'+(ox+235)+'" y="'+oy+'" width="8" height="'+Hh+'" fill="#4a5163"/><rect x="'+ox+'" y="'+(oy+120)+'" width="'+W+'" height="6" fill="#59617a"/><circle cx="'+(ox+270)+'" cy="'+(oy+100)+'" r="26" fill="#3d6b4f"/></g>'+
+   '<g filter="url(#bd)">'+balls.map(b=>'<circle cx="'+(ox+b[0]*W)+'" cy="'+(oy+b[1]*Hh)+'" r="'+(D/2).toFixed(1)+'" fill="'+b[2]+'" opacity="'+(D>10?0.55:0.85)+'"/>').join('')+'</g>'+
+   '<g fill="#e7e9ee"><rect x="'+(ex-0.24*sc)+'" y="'+(ey+0.26*sc)+'" width="'+(0.48*sc)+'" height="'+sc+'" rx="'+(0.12*sc)+'"/><rect x="'+(ex-0.06*sc)+'" y="'+(ey+0.06*sc)+'" width="'+(0.12*sc)+'" height="'+(0.22*sc)+'"/><ellipse cx="'+ex+'" cy="'+(ey-0.02*sc)+'" rx="'+(0.085*sc)+'" ry="'+(0.115*sc)+'"/></g></g>'+
+   '<rect x="'+ox+'" y="'+oy+'" width="'+W+'" height="'+Hh+'" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>'+
+   '<text x="'+(ox+W)+'" y="'+(oy+Hh+18)+'" text-anchor="end" font-size="12" fill="var(--mute)">Preview: '+esc(l.name)+' at '+bk.f+' mm, f/'+bk.N+'</text>';
+  store.set('bk',bk);
+}
+$('kitList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;kit.splice(+b.dataset.del,1);drawKit()});
+$('presetChips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=presets[+b.dataset.p];kit.push({name:p[0],fmin:p[1],fmax:p[2],nW:p[3],nT:p[4]});bk.lens=kit.length-1;drawKit()});
+$('kitForm').addEventListener('submit',e=>{e.preventDefault();const name=$('kName').value.trim(),a=+$('kMin').value,b=+$('kMax').value||a,nw=+$('kNW').value,nt=+$('kNT').value||nw;
+  if(!name||!a||!nw)return;kit.push({name,fmin:Math.min(a,b),fmax:Math.max(a,b),nW:nw,nT:nt});bk.lens=kit.length-1;e.target.reset();drawKit()});
+$('bLens').addEventListener('change',e=>{bk.lens=+e.target.value;drawBk()});
+$('bF').addEventListener('input',e=>{bk.f=+e.target.value;drawBk()});
+$('bStops').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;bk.N=+b.dataset.n;drawBk()});
+$('bS').addEventListener('input',e=>{bk.s=+e.target.value;drawBk()});
+$('bBg').addEventListener('input',e=>{bk.bg=+e.target.value;drawBk()});
+$('cam').addEventListener('change',()=>drawBk());
+drawKit();
+
+/* ---------- Live ---------- */
+const lv={on:false,v:null,H:store.get('bodyH',165),cal:store.get('cal',1),pose:store.get('pose','seated'),step:1,phase:'subj',subj:null,bgd:null,ref:null,go:false,head:0,floor:null,calMode:false,card:false,stream:null,x:null,tilt:store.get('tilt',null),tiltMode:false,look:null,pitch:0,roll:0,y:null,tiltVal:0,tiltMethod:store.get('tiltMethod','back'),guide:true};
+let actx=null;
+const norm=x=>((x%360)+540)%360-180;
+function beep(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=0.2;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.18)}catch(e){}try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+function onOri(e){
+  if(e.beta==null)return;
+  const a=(e.alpha||0)*rad,b=e.beta*rad,g=(e.gamma||0)*rad,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+  const v=[-(cA*sG+sA*sB*cG),-(sA*sG-cA*sB*cG),-(cB*cG)];
+  lv.v=lv.v?lv.v.map((x,i)=>x*0.75+v[i]*0.25):v;
+  const xv=[cA*cG-sA*sB*sG,sA*cG+cA*sB*sG,-cB*sG];
+  lv.x=lv.x?lv.x.map((x,i)=>x*0.75+xv[i]*0.25):xv;
+  const yv=[-sA*cB,cA*cB,sB];
+  lv.y=lv.y?lv.y.map((x,i)=>x*0.75+yv[i]*0.25):yv;
+}
+const asinD=z=>Math.asin(Math.max(-1,Math.min(1,z)))*deg;
+function horizonRoll(){const x=lv.x,y=lv.y;if(!x||!y)return 0;
+  if(lv.tiltMode&&lv.tiltMethod==='top')return asinD(x[2]);
+  /* works in portrait, upside down and both landscapes: find the screen's 'right' direction */
+  const r=Math.abs(y[2])>=Math.abs(x[2])?(y[2]>0?x:x.map(v=>-v)):(x[2]>0?y.map(v=>-v):y);
+  return asinD(r[2])}
+const fmtTilt=t=>Math.abs(t)<0.5?'level':Math.abs(t).toFixed(1)+'° '+(t<0?'down':'up');
+let looks=store.get('looks',[]);
+function lookSummary(L){return L.cb.dA+' m and '+L.cb.dB+' m, '+L.cb.ang+'° apart, Cam A on the '+L.cb.side+(L.lensName?', '+L.lensName:'')+' at '+L.f+' mm f/'+L.N+(L.lensH?', lens '+L.lensH+' cm high':'')+(L.tilt!=null?', tilt '+fmtTilt(L.tilt):'')}
+function drawLooks(){
+  $('lookList').innerHTML=looks.length?looks.map((L,i)=>'<li class="t" style="display:grid;gap:8px"><div><strong style="white-space:normal;font-size:16px">'+esc(L.name)+(lv.look===L.name?' (loaded)':'')+'</strong><small>'+esc(lookSummary(L))+'</small></div><div class="chips"><button class="chip" type="button" data-lk="load" data-i="'+i+'">Load</button><button class="chip" type="button" data-lk="del" data-i="'+i+'">Delete</button></div></li>').join(''):'<li class="tip">No looks saved yet.</li>';
+  store.set('looks',looks);
+}
+function captureLook(name){const l=kit[Math.min(bk.lens,kit.length-1)];
+  return{name,cb:{dA:cb.dA,dB:cb.dB,ang:cb.ang,side:cb.side},cam:ls.cam,shot:ls.shot,lensF:ls.f,lensName:l?l.name:'',f:bk.f,N:bk.N,lensH:+hs.lens||null,tilt:lv.tilt,pose:lv.pose}}
+function loadLook(L){
+  Object.assign(cb,L.cb);drawCB();
+  ls.cam=L.cam;ls.shot=L.shot;ls.f=L.lensF;drawL();
+  const i=kit.findIndex(k=>k.name===L.lensName);if(i>=0)bk.lens=i;bk.f=L.f;bk.N=L.N;drawBk();
+  if(L.lensH){hs.lens=L.lensH;hs.eye=L.lensH;drawH()}
+  lv.tilt=L.tilt;store.set('tilt',lv.tilt);lv.pose=L.pose||lv.pose;lv.look=L.name;drawLooks();
+}
+$('lookSave').addEventListener('click',()=>{const n=$('lookName').value.trim();if(!n){$('lookName').focus();return}
+  const L=captureLook(n),i=looks.findIndex(x=>x.name===n);if(i>=0)looks[i]=L;else looks.push(L);lv.look=n;$('lookName').value='';drawLooks()});
+$('lookList').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(!b)return;const i=+b.dataset.i;
+  if(b.dataset.lk==='load')loadLook(looks[i]);else{if(lv.look===looks[i].name)lv.look=null;looks.splice(i,1);drawLooks()}});
+drawLooks();
+const eyeStand=()=>(lv.H-11)*lv.cal/100;
+const eyeSub=()=>(lv.pose==='seated'?45+0.44*lv.H:lv.H-11)*lv.cal/100;
+const curH=()=>lv.step===1?eyeStand():eyeSub();
+const blurWord=bl=>bl<0.4?'background mostly sharp':bl<1.2?'slight blur':bl<2.5?'nice soft blur':'creamy blur';
+function bokehFor(l,s,bg){const c=cams[ls.cam],sw=c[1],sh=sw*9/16,coc=sw*1.2/1500;
+  let f=Math.round(s*sh/shots[ls.shot][1]);f=Math.max(l.fmin,Math.min(l.fmax,f));
+  const mn=maxN(l,f),av=[mn,...stops.filter(x=>x>mn+0.05)];
+  const N=av.find(n=>{const q=dof(f,n,s*1000,coc);return q.far-q.near>=150})||av[av.length-1];
+  const bl=blurPct(f,N,s*1000,bg*1000,sw);return{f,N,bl,word:blurWord(bl)}}
+const sgI=()=>cb.side==='left'?1:-1;
+const offA=()=>Math.atan(0.45/cb.dA)*deg;
+const sideWord=d=>d<0?'left':'right';
+const aimHint=(fl,td)=>fl==null?'':(Math.abs(fl-td)<0.1?'This is the spot. Put tape here.':(fl<td?'Aim further out':'Aim closer in')+' (target '+td.toFixed(1)+' m)');
+$('bodyH').value=lv.H;$('bodyH').addEventListener('input',e=>{lv.H=+e.target.value||165;store.set('bodyH',lv.H)});
+$('liveGo').addEventListener('click',async()=>{
+  const msgs=[];
+  try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')msgs.push('Motion access was refused. In Safari, tap aA, then Website Settings, and allow Motion.')}
+    addEventListener('deviceorientation',onOri)}catch(e){msgs.push('Motion sensors aren\'t available here.')}
+  try{lv.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('vid').srcObject=lv.stream;await $('vid').play()}
+  catch(e){msgs.push('The camera isn\'t available here. The live view only works from your own hosted link opened in Safari, not inside the Claude app.')}
+  $('liveMsg').textContent=msgs.join(' ');
+  if(!lv.stream)return;
+  lv.on=true;$('camView').hidden=false;document.body.style.overflow='hidden';render();requestAnimationFrame(loop);
+});
+function closeCam(){lv.on=false;$('camView').hidden=true;document.body.style.overflow='';try{lv.stream&&lv.stream.getTracks().forEach(t=>t.stop())}catch(e){}lv.stream=null}
+$('cClose').addEventListener('click',closeCam);
+function cardHtml(){
+  if(lv.bgd==null)return'';
+  const far=lv.bgd>=9,s=lv.subj||cb.dA;
+  const verdict=far?'Far background: the most blur this spot can give.':lv.bgd<1?'Very close. Pull the chair about '+(1.5-lv.bgd).toFixed(1)+' m forward if you can.':lv.bgd<1.5?'A bit close. Pull the chair forward a little for a softer background.':'Good depth.';
+  if(!kit.length)return'<b>Background '+(far?'far / open':lv.bgd.toFixed(1)+' m behind')+'.</b> '+verdict+'<br>Add your lenses in My kit to compare them here.';
+  const rs=kit.map(k=>({k,r:bokehFor(k,s,lv.bgd)})),best=rs.reduce((a,b)=>b.r.bl>a.r.bl?b:a);
+  return'<button class="cx sm" data-c="hideCard" aria-label="Hide">✕</button><b>Background '+(far?'far / open':lv.bgd.toFixed(1)+' m behind the subject')+'.</b> '+verdict+
+   '<div style="margin-top:6px">Best here: <b>'+esc(best.k.name)+'</b></div><ul>'+rs.map(x=>'<li>'+esc(x.k.name)+': '+x.r.f+' mm at f/'+x.r.N+', '+x.r.word+'</li>').join('')+'</ul>'+
+   '<div class="dim">f-stops keep about 15 cm of focus for a '+esc(shots[ls.shot][0].toLowerCase())+' from '+s.toFixed(1)+' m. Change the shot in the Lens tab.</div>';
+}
+function guideHtml(){
+  const W='#fff',S='stroke="'+W+'" stroke-width="2" fill="none"',T='fill="'+W+'" font-size="11" font-family="Archivo,sans-serif"';
+  const cam='<rect x="112" y="52" width="86" height="54" rx="7" '+S+'/><rect x="198" y="60" width="48" height="38" rx="4" '+S+'/><path d="M246 79H286M280 73L286 79L280 85" '+S+'/><text x="250" y="70" '+T+'>subject</text><path d="M155 106V114M155 114L125 148M155 114V148M155 114L185 148" '+S+'/>';
+  if(lv.tiltMethod==='top')return'<button class="cx sm" data-c="guide" aria-label="Hide guide">✕</button><svg viewBox="0 0 300 152" width="100%" role="img" aria-label="Phone lying flat on top of the camera">'+cam+
+    '<rect x="116" y="40" width="80" height="9" rx="3" fill="#e0312b"/><path d="M168 30H196M190 25L196 30L190 35" stroke="#e0312b" stroke-width="2" fill="none"/><text x="108" y="22" '+T+'>phone flat, screen up, top edge forward</text></svg>'+
+    '<ul><li>Use this only when the top is clear (take the mic off the hot shoe for a moment).</li><li>Lay the phone flat on the top plate or hot shoe, screen up, its top edge pointing toward the subject.</li><li>Keep it square to the lens, not twisted sideways.</li></ul>';
+  return'<button class="cx sm" data-c="guide" aria-label="Hide guide">✕</button><svg viewBox="0 0 300 152" width="100%" role="img" aria-label="Phone pressed flat against the back of the camera">'+cam+
+    '<rect x="136" y="38" width="38" height="14" rx="7" '+S+'/><text x="178" y="40" '+T+'>mic is fine</text>'+
+    '<rect x="106" y="58" width="6" height="42" fill="#9fd0ff"/><rect x="94" y="44" width="11" height="70" rx="3" fill="#e0312b"/>'+
+    '<text x="4" y="40" '+T+'>phone</text><text x="4" y="54" '+T+'>flat here</text><text x="4" y="132" '+T+'>flip screen</text><text x="4" y="146" '+T+'>closed, facing out</text></svg>'+
+    '<ul><li>Close the flip screen so it lies flat against the body.</li><li>Press the back of the phone flat against it. Portrait or landscape both work.</li><li>No room? Use any flat surface parallel to the camera\'s back, like the back edge of the tripod plate or cage. Not the side or the top.</li></ul>';
+}
+function render(){
+  let t='',ins='',btns=[];const seated=lv.pose==='seated',lensH=Math.round(eyeSub()*100);
+  if(lv.tiltMode){t='Camera tilt check';ins=(lv.tiltMethod==='top'?'Lay the phone flat on top of the camera, screen up, top edge pointing at the subject.':'Close the flip screen, then press the phone flat against it (portrait or landscape).')+' Adjust the tripod head until it reads right'+(lv.tilt!=null?'. It turns green when it matches your look ('+fmtTilt(lv.tilt)+').':', then tap Use this tilt.');btns=[['tiltDone','Done'],['tiltUse','Use this tilt','p']]}
+  else if(lv.calMode){t='Calibrate';ins='Hold the phone at your eyes and aim the cross at the floor at a spot exactly 2 m away (measure it once with a tape). Then tap "This is 2 m".';btns=[['calCancel','Cancel'],['calSet','This is 2 m','p']]}
+  else if(lv.step===1){t='Step 1 of 4 · Place the subject';
+    if(lv.phase==='subj'){ins='Stand where the interviewer\'s chair will go. Hold the phone at your eyes and aim the cross where the subject\'s chair legs (or feet) will touch the floor. Aim for '+cb.dA.toFixed(1)+' m, then tap Mark subject.';btns=[['markSubj','Mark subject','p']]}
+    else{ins='Subject marked at '+lv.subj.toFixed(2)+' m. Put tape there. Now aim where the wall or object behind that spot meets the floor, or tap Far / open.';btns=[['remark','Redo'],['bgFar','Far / open'],['saveBg','Save background','p']]}}
+  else if(lv.step===2){t='Step 2 of 4 · Go to the subject\'s spot';ins=(seated?'Put a chair on the mark and sit on it.':'Stand on the mark.')+' Hold the phone at your eyes and aim where the interviewer\'s chair legs touch the floor, then tap Lock.'+(lv.ref!=null?' Locked.':'');btns=[['lock','Lock interviewer','p']]}
+  else if(lv.step===3){t='Step 3 of 4 · Camera A';ins=lv.ref==null?'Do step 2 first: lock the interviewer.':'Stay '+(seated?'seated':'on the mark')+'. Turn slowly until STOP. Camera A goes about 45 cm to the '+sideWord(-sgI())+' of the interviewer\'s chair, '+Math.round(offA())+'° off the subject\'s eyeline. Aim down until it reads '+cb.dA.toFixed(1)+' m and tape the spot. Lens height: about '+lensH+' cm.'}
+  else{t='Step 4 of 4 · Camera B';ins=lv.ref==null?'Do step 2 first: lock the interviewer.':'Keep turning to the '+sideWord(-sgI())+' until STOP at '+cb.ang+'° from Camera A ('+Math.round(offA()+cb.ang)+'° off the subject\'s eyeline). Aim down until it reads '+cb.dB.toFixed(1)+' m and tape the spot. Same lens height: about '+lensH+' cm.'}
+  if(!lv.calMode&&!lv.tiltMode){if(lv.step>1)btns.unshift(['back','Back']);if(lv.step<4)btns.push(['next','Next',lv.step>=3?'p':'']);else btns.push(['done','Done','p'])}
+  $('cTitle').textContent=t;$('cInst').textContent=ins;
+  $('cBtns').innerHTML=btns.map(b=>'<button class="cbtn '+(b[2]||'')+'" data-c="'+b[0]+'">'+b[1]+'</button>').join('');
+  const ln=kit.length?kit[Math.min(bk.lens,kit.length-1)].name:'add in My kit';
+  if(lv.tiltMode){$('cChips').innerHTML=[['tmBack','On the back'+(lv.tiltMethod==='back'?' ●':'')],['tmTop','Flat on top'+(lv.tiltMethod==='top'?' ●':'')],['guide',lv.guide?'Hide guide':'Show guide']].map(c=>'<button class="cchip" data-c="'+c[0]+'">'+c[1]+'</button>').join('')}
+  else $('cChips').innerHTML=[['lens','Lens: '+esc(ln.length>22?ln.slice(0,21)+'…':ln)],['pose','Subject '+(seated?'seated':'standing')],['swap','Cam A on '+sideWord(-sgI())+' · swap'],['tilt','Tilt check'],['cal','Calibrate']].concat(lv.look?[['lookTag','Look: '+esc(lv.look)]]:[]).concat(lv.bgd!=null?[['card','Bokeh']]:[]).map(c=>'<button class="cchip" data-c="'+c[0]+'">'+c[1]+'</button>').join('');
+  $('gCard').hidden=!(lv.tiltMode&&lv.guide);if(!$('gCard').hidden)$('gCard').innerHTML=guideHtml();
+  $('bCard').hidden=lv.tiltMode||!(lv.card&&lv.bgd!=null);if(!$('bCard').hidden)$('bCard').innerHTML=cardHtml();
+}
+$('camView').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;readNow();const c=b.dataset.c,fl=lv.floor;
+  const needFloor=()=>{if(fl==null){$('cInst').textContent='Aim lower, at the floor, then tap again.';return false}return true};
+  if(c==='markSubj'){if(!needFloor())return;lv.subj=fl;lv.phase='bg'}
+  else if(c==='remark'){lv.phase='subj';lv.subj=null;lv.bgd=null;lv.card=false}
+  else if(c==='saveBg'||c==='bgFar'){if(c==='saveBg'&&!needFloor())return;lv.bgd=c==='bgFar'?10:Math.max(0.2,fl-lv.subj);bk.s=Math.round(cb.dA*20)/20;bk.bg=Math.min(10,Math.round(lv.bgd*10)/10);drawBk();lv.card=true}
+  else if(c==='lock'){if(!needFloor())return;lv.ref=lv.head;hs.eye=Math.round(eyeSub()*100);hs.lens=hs.eye;hs.pose=lv.pose;drawH();lv.step=3;lv.go=false}
+  else if(c==='next'){lv.step=Math.min(4,lv.step+1);lv.go=false}
+  else if(c==='back'){lv.step=Math.max(1,lv.step-1);lv.go=false}
+  else if(c==='done'){closeCam();return}
+  else if(c==='calSet'){if(!needFloor())return;lv.cal=Math.max(0.6,Math.min(1.6,lv.cal*2/fl));store.set('cal',lv.cal);lv.calMode=false}
+  else if(c==='calCancel'){lv.calMode=false}
+  else if(c==='tilt'){lv.tiltMode=true;lv.calMode=false;lv.guide=true}
+  else if(c==='tmBack'||c==='tmTop'){lv.tiltMethod=c==='tmTop'?'top':'back';store.set('tiltMethod',lv.tiltMethod)}
+  else if(c==='guide'){lv.guide=!lv.guide}
+  else if(c==='tiltDone'){lv.tiltMode=false}
+  else if(c==='tiltUse'){if(!lv.v)return;lv.tilt=Math.round(lv.tiltVal*10)/10;store.set('tilt',lv.tilt);const L=looks.find(x=>x.name===lv.look);if(L){L.tilt=lv.tilt;drawLooks()}}
+  else if(c==='cal'){lv.calMode=true}
+  else if(c==='lens'){if(kit.length){bk.lens=(Math.min(bk.lens,kit.length-1)+1)%kit.length;drawBk()}}
+  else if(c==='pose'){lv.pose=lv.pose==='seated'?'standing':'seated';store.set('pose',lv.pose)}
+  else if(c==='swap'){cb.side=cb.side==='left'?'right':'left';drawCB();lv.go=false}
+  else if(c==='card'){lv.card=!lv.card}
+  else if(c==='hideCard'){lv.card=false}
+  render()});
+function readNow(){const v=lv.v;if(!v)return null;
+  const pitch=Math.asin(Math.max(-1,Math.min(1,v[2])))*deg,head=Math.atan2(v[0],v[1])*deg;
+  const fl=pitch<-2?curH()/Math.tan(-pitch*rad):null;lv.head=head;lv.floor=fl&&fl<=8?fl:null;
+  lv.pitch=pitch;lv.roll=horizonRoll();lv.tiltVal=lv.tiltMethod==='top'&&lv.y?asinD(lv.y[2]):pitch;return{pitch,head,fl}}
+function loop(){
+  if(!lv.on)return;
+  const v=lv.v,r=readNow();let main='Waiting for motion sensors…',sub='',turn='',go=false;
+  if(r){
+    const {head,fl}=r;
+    main=lv.floor==null?'Aim lower, at the floor':lv.floor.toFixed(2)+' m';
+    if(lv.tiltMode){const p=lv.tiltVal,r=lv.roll,ok=lv.tilt!=null&&Math.abs(p-lv.tilt)<0.5&&Math.abs(r)<0.5;
+      main=fmtTilt(p).replace(/^l/,'L');sub='Horizon: '+(Math.abs(r)<0.5?'level':Math.abs(r).toFixed(1)+'° '+(r<0?'right side low':'left side low'))+(lv.tilt!=null?' · target '+fmtTilt(lv.tilt):'');
+      go=ok;if(ok)turn='Matches your look';}
+    else if(lv.calMode)sub='Aim at the spot 2 m away';
+    else if(lv.step===1)sub=lv.phase==='subj'?aimHint(lv.floor,cb.dA):(lv.floor!=null?'Background '+Math.max(0,lv.floor-lv.subj).toFixed(1)+' m behind the subject':'');
+    else if(lv.step===2)sub='Aim at the interviewer\'s chair spot';
+    else if(lv.ref==null)turn='Do step 2 first: lock the interviewer';
+    else{
+      const tA=-sgI()*offA(),tgt=lv.step===3?tA:tA-sgI()*cb.ang,df=tgt-norm(head-lv.ref);
+      go=Math.abs(df)<2;
+      turn=go?'STOP. Camera '+(lv.step===3?'A':'B')+' is this way':(df<0?'◀ Turn left '+Math.abs(Math.round(df))+'°':'Turn right '+Math.abs(Math.round(df))+'° ▶');
+      sub=aimHint(lv.floor,lv.step===3?cb.dA:cb.dB);
+    }
+    if(!lv.tiltMode&&fl!=null&&lv.floor==null)sub='Too close to level to measure. Tilt down more.';
+  }
+  if(go&&!lv.go)beep();lv.go=go;
+  $('chud').innerHTML=main+(sub?'<small>'+sub+'</small>':'');$('turn').textContent=turn;$('turn').classList.toggle('go',go);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Height ---------- */
+const hs=store.get('h',{pose:'seated',eye:120,lens:110});
+function drawH(){
+  const eye=+hs.eye||0,lens=+hs.lens||0,d=eye-lens;
+  $('eye').value=hs.eye;$('lens').value=hs.lens;
+  document.querySelectorAll('#poseChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.p===hs.pose));
+  if(Math.abs(d)<=3){$('hBig').textContent='Spot on. Lock it.';$('hTip').textContent='The lens is level with the eyes, so the shot feels natural and neutral.'}
+  else if(d>0){$('hBig').textContent='Raise the camera '+Math.round(d)+' cm';$('hTip').textContent='Right now the lens looks up at the subject, which makes them seem bigger and can show up the nose and chin.'}
+  else{$('hBig').textContent='Lower the camera '+Math.round(-d)+' cm';$('hTip').textContent='Right now the lens looks down on the subject, which can make them seem smaller or weaker.'}
+  const y=v=>310-Math.max(0,Math.min(220,v))*1.25;
+  const ey=y(eye),ly=y(lens),seated=hs.pose==='seated';
+  let g='';for(let c=0;c<=200;c+=50)g+='<line x1="40" x2="420" y1="'+y(c)+'" y2="'+y(c)+'" stroke="var(--line)"/><text x="34" y="'+(y(c)+4)+'" text-anchor="end" font-size="12" fill="var(--mute)">'+c+'</text>';
+  const hx=310;
+  const person=seated?
+   '<rect x="'+(hx-36)+'" y="'+y(48)+'" width="70" height="10" rx="3" fill="var(--mute)"/><line x1="'+(hx-30)+'" y1="'+y(48)+'" x2="'+(hx-30)+'" y2="310" stroke="var(--mute)" stroke-width="4"/><line x1="'+(hx+28)+'" y1="'+y(48)+'" x2="'+(hx+28)+'" y2="310" stroke="var(--mute)" stroke-width="4"/>'+
+   '<rect x="'+(hx-8)+'" y="'+(ey+14)+'" width="30" height="'+Math.max(10,y(50)-ey-14)+'" rx="12" fill="currentColor"/>':
+   '<rect x="'+(hx-12)+'" y="'+(ey+14)+'" width="26" height="'+Math.max(10,310-ey-14)+'" rx="12" fill="currentColor"/>';
+  $('hSvg').innerHTML=g+'<line x1="40" x2="420" y1="310" y2="310" stroke="currentColor" stroke-width="2"/>'+person+
+   '<circle cx="'+(hx+2)+'" cy="'+ey+'" r="14" fill="currentColor"/>'+
+   '<line x1="130" x2="'+(hx-14)+'" y1="'+ey+'" y2="'+ey+'" stroke="var(--sky)" stroke-width="2" stroke-dasharray="5 5"/>'+
+   '<text x="'+(hx-20)+'" y="'+(ey-8)+'" text-anchor="end" font-size="12" font-weight="700" fill="var(--sky)">eye line '+eye+' cm</text>'+
+   '<line x1="110" y1="'+ly+'" x2="80" y2="310" stroke="var(--mute)" stroke-width="3"/><line x1="110" y1="'+ly+'" x2="140" y2="310" stroke="var(--mute)" stroke-width="3"/><line x1="110" y1="'+ly+'" x2="110" y2="310" stroke="var(--mute)" stroke-width="3"/>'+
+   '<rect x="92" y="'+(ly-12)+'" width="28" height="24" rx="4" fill="var(--rec)"/><path d="M120 '+(ly-6)+' L132 '+(ly-11)+' L132 '+(ly+11)+' L120 '+(ly+6)+'Z" fill="var(--rec)"/>'+
+   '<text x="106" y="'+(ly-20)+'" text-anchor="middle" font-size="12" font-weight="700" fill="var(--rec)">lens '+lens+' cm</text>';
+  store.set('h',hs);
+}
+document.querySelectorAll('#poseChips .chip').forEach(c=>c.addEventListener('click',()=>{hs.pose=c.dataset.p;hs.eye=c.dataset.p==='seated'?120:160;drawH()}));
+$('eye').addEventListener('input',e=>{hs.eye=e.target.value;drawH()});
+$('lens').addEventListener('input',e=>{hs.lens=e.target.value;drawH()});
+drawH();
+
+let tiltOn=false;
+function onTilt(e){if(e.beta==null)return;tiltOn=true;const t=e.beta-90;$('tilt').textContent=Math.abs(t)<1.5?'Level':(t<0?'Looking down ':'Looking up ')+Math.abs(t).toFixed(1)+'°'}
+$('tiltBtn').addEventListener('click',async()=>{
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw 0}
+  addEventListener('deviceorientation',onTilt)}catch(e){}
+  $('tiltNote').textContent='Listening for the tilt sensor…';
+  setTimeout(()=>{if(!tiltOn)$('tiltNote').textContent='The tilt sensor isn\'t available in this view. Use the bubble level on your tripod head for now.'},1800);
+});
+
+/* ---------- Sun ---------- */
+const locs=[['Nairobi',-1.2921,36.8219],['Kilifi',-3.6305,39.8499],['Mombasa',-4.0435,39.6682],['Kisumu',-0.0917,34.768],['Nakuru',-0.3031,36.08],['Custom',null,null]];
+$('loc').innerHTML=locs.map((l,i)=>'<option value="'+i+'">'+l[0]+'</option>').join('');
+const now=new Date(),pad=n=>String(n).padStart(2,'0');
+const ss=store.get('sun',{loc:0,lat:-1.2921,lng:36.8219});
+ss.date=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());ss.min=now.getHours()*60+now.getMinutes();
+const dayMs=864e5,J1970=2440588,J2000=2451545,e0=rad*23.4397;
+const toDays=d=>d.valueOf()/dayMs-0.5+J1970-J2000,fromJ=j=>new Date((j+0.5-J1970)*dayMs);
+const sMA=d=>rad*(357.5291+0.98560028*d);
+const eLon=M=>M+rad*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M))+rad*102.9372+Math.PI;
+function sunPos(date,lat,lng){const lw=rad*-lng,phi=rad*lat,d=toDays(date),M=sMA(d),L=eLon(M);
+  const dec=Math.asin(Math.sin(e0)*Math.sin(L)),ra=Math.atan2(Math.sin(L)*Math.cos(e0),Math.cos(L));
+  const H=rad*(280.16+360.9856235*d)-lw-ra;
+  const alt=Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+  const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(dec)*Math.cos(phi));
+  return{alt:alt*deg,az:(az*deg+180+360)%360}}
+function sunTimes(date,lat,lng){const lw=rad*-lng,phi=rad*lat,d=toDays(date),n=Math.round(d-0.0009-lw/(2*Math.PI));
+  const ds=0.0009+lw/(2*Math.PI)+n,M=sMA(ds),L=eLon(M),dec=Math.asin(Math.sin(e0)*Math.sin(L));
+  const noon=J2000+ds+0.0053*Math.sin(M)-0.0069*Math.sin(2*L);
+  const set=h=>{const w=Math.acos((Math.sin(h*rad)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec)));const a=0.0009+(w+lw)/(2*Math.PI)+n;return J2000+a+0.0053*Math.sin(M)-0.0069*Math.sin(2*L)};
+  const s0=set(-0.833),s6=set(6);
+  return{rise:fromJ(noon-(s0-noon)),set:fromJ(s0),ghAmEnd:fromJ(noon-(s6-noon)),ghPmStart:fromJ(s6),noon:fromJ(noon)}}
+const dirs=['north','north-east','east','south-east','south','south-west','west','north-west'];
+const dir=b=>dirs[Math.round(((b%360)+360)%360/45)%8];
+const fmt=d=>d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+function curLL(){const l=locs[ss.loc];return l[1]==null?[+ss.lat||0,+ss.lng||0]:[l[1],l[2]]}
+function drawSun(){
+  const [lat,lng]=curLL(),[Y,Mo,D]=ss.date.split('-').map(Number);
+  const at=m=>new Date(Y,Mo-1,D,0,m),cx=170,cy=170,R=140;
+  const xy=p=>{const r=R*(1-Math.max(0,p.alt)/90);return[cx+r*Math.sin(p.az*rad),cy-r*Math.cos(p.az*rad)]};
+  let pts=[];for(let m=0;m<1440;m+=10){const p=sunPos(at(m),lat,lng);if(p.alt>0)pts.push(xy(p).map(v=>v.toFixed(1)).join(','))}
+  const p=sunPos(at(ss.min),lat,lng),[sx,sy]=xy(p),up=p.alt>0;
+  let s='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>'+
+   [30,60].map(a=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+(R*(1-a/90))+'" fill="none" stroke="var(--line)"/>').join('')+
+   '<line x1="'+cx+'" y1="'+(cy-R)+'" x2="'+cx+'" y2="'+(cy+R)+'" stroke="var(--line)"/><line x1="'+(cx-R)+'" y1="'+cy+'" x2="'+(cx+R)+'" y2="'+cy+'" stroke="var(--line)"/>'+
+   [['N',cx,cy-R-8],['S',cx,cy+R+20],['E',cx+R+12,cy+5],['W',cx-R-12,cy+5]].map(t=>'<text x="'+t[1]+'" y="'+t[2]+'" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">'+t[0]+'</text>').join('')+
+   '<text x="'+(cx+4)+'" y="'+(cy-R*(2/3)+14)+'" font-size="11" fill="var(--mute)">30° high</text><text x="'+(cx+4)+'" y="'+(cy-R/3+14)+'" font-size="11" fill="var(--mute)">60° high</text>'+
+   (pts.length?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--sun)" stroke-width="4" stroke-linecap="round"/>':'');
+  if(up)s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+sx+'" y2="'+sy+'" stroke="var(--sun)" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="'+sx+'" cy="'+sy+'" r="18" fill="var(--sun)" opacity=".3"/><circle cx="'+sx+'" cy="'+sy+'" r="10" fill="var(--sun)" stroke="#fff" stroke-width="2"/>';
+  s+='<circle cx="'+cx+'" cy="'+cy+'" r="5" fill="var(--rec)"/>';
+  $('sSvg').innerHTML=s;
+  $('tm').value=ss.min;$('tmv').textContent=pad(Math.floor(ss.min/60))+':'+pad(ss.min%60);
+  const t=sunTimes(new Date(Y,Mo-1,D,12),lat,lng);
+  $('times').innerHTML=[['Sunrise',fmt(t.rise)],['Sunset',fmt(t.set)],['Morning golden hour',fmt(t.rise)+'–'+fmt(t.ghAmEnd)],['Evening golden hour',fmt(t.ghPmStart)+'–'+fmt(t.set)]].map(x=>'<div class="t"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join('');
+  const b=dir(p.az),side1=dir(p.az+90),side2=dir(p.az-90);
+  if(!up){$('sBig').textContent='Sun is down';$('sAdv').textContent='Light the interview yourself, or use a bright window as your key light.'}
+  else{$('sBig').textContent='Sun in the '+b+', '+Math.round(p.alt)+'° high';
+    $('sAdv').textContent=p.alt>50?'Harsh overhead light: it puts shadows in the eyes. Move into open shade (under a tree or a porch edge) with the subject facing the open sky.':
+     p.alt>12?'Turn the subject so the sun is behind or behind-side of them (camera facing '+b+'), then bounce light back onto the face with a reflector or a white sheet. For side light, face the camera '+side1+' or '+side2+'.':
+     'Low, warm light. For a glowing rim light, put the sun behind the subject (camera facing '+b+') and watch for lens flare. For soft side light, face the camera '+side1+' or '+side2+'.'}
+  $('custom').hidden=locs[ss.loc][1]!=null;$('loc').value=ss.loc;$('dt').value=ss.date;$('lat').value=ss.lat;$('lng').value=ss.lng;
+  $('wx').href='https://www.google.com/search?q='+encodeURIComponent('weather '+(locs[ss.loc][1]==null?lat+','+lng:locs[ss.loc][0]+' Kenya')+' '+ss.date);
+  store.set('sun',{loc:ss.loc,lat:ss.lat,lng:ss.lng});
+}
+$('tm').addEventListener('input',e=>{ss.min=+e.target.value;drawSun()});
+$('loc').addEventListener('change',e=>{ss.loc=+e.target.value;drawSun()});
+$('dt').addEventListener('change',e=>{if(e.target.value){ss.date=e.target.value;drawSun()}});
+$('lat').addEventListener('change',e=>{ss.lat=+e.target.value;drawSun()});
+$('lng').addEventListener('change',e=>{ss.lng=+e.target.value;drawSun()});
+drawSun();
+
+/* ---------- Checklist ---------- */
+const items=[
+ ['Background','Subject sits at least 1.5 m from the wall so the background falls soft'],
+ ['Background','Nothing grows out of their head: no poles, plants or door frames right behind them'],
+ ['Background','Leading lines (walls, shelves, paths) point toward the subject, not out of frame'],
+ ['Background','A lamp, plant or object in the background adds depth and tells the story'],
+ ['Framing','Eyes sit on the top third line in both cameras'],
+ ['Framing','Small gap of headroom, with more space on the side the subject looks toward'],
+ ['Framing','Horizon and vertical lines are straight (check the tripod bubble)'],
+ ['Light','Main light falls on the face from about 45° to the side'],
+ ['Light','No bright window behind the subject unless you want a silhouette'],
+ ['Two cameras','Same frame rate, shutter speed and white balance on Cam A and Cam B'],
+ ['Two cameras','Both lenses at eye level and both cameras on the same side of the 180° line'],
+ ['Two cameras','Clap once on camera after pressing record on both, for easy syncing'],
+ ['Sound','Mic placed and tested, phones on silent, fans or AC noise checked'],
+ ['Before roll','Batteries charged, cards formatted, focus locked on the eyes']];
+let done=store.get('cl',[]);
+function drawCL(){let last='';
+  $('cl').innerHTML=items.map((it,i)=>{const h=it[0]!==last?'<li style="border:0"><div class="hd">'+it[0]+'</div></li>':'';last=it[0];
+   return h+'<li><label><input type="checkbox" data-i="'+i+'"'+(done.includes(i)?' checked':'')+'><span>'+it[1]+'</span></label></li>'}).join('')}
+$('cl').addEventListener('change',e=>{const i=+e.target.dataset.i;done=e.target.checked?[...done,i]:done.filter(x=>x!==i);store.set('cl',done)});
+$('clReset').addEventListener('click',()=>{done=[];store.set('cl',done);drawCL()});
+drawCL();
+}
+</script>
+</body>
+</html>
